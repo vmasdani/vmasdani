@@ -38,7 +38,7 @@ export default [
         },
     },
     {
-        ignores: ['vendor', 'node_modules', 'public', 'bootstrap/ssr', 'tailwind.config.js'],
+        ignores: ['node_modules', 'public', 'build', '.react-router', '.cloudflare'],
     },
     prettier, // Turn off all rules that might conflict with Prettier
 ];

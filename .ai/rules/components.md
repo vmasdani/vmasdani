@@ -1,9 +1,9 @@
 ---
 paths:
-  - resources/js/components/seo.tsx
+  - app/components/seo.tsx
 ---
 
 # Components
 
 ## All page meta goes through the Seo component
-Public pages render meta through components/seo.tsx, not raw <Head>. Site defaults come from the `seo` shared prop in HandleInertiaRequests (baseUrl from the request host, so canonical/OG do not depend on APP_URL). robots.txt, sitemap.xml and sitemap.txt are served by SitemapController, generated from Blog::all() + Tools::slugs(); public/robots.txt was removed on purpose so the dynamic route wins.
+Pages render meta through components/seo.tsx, which emits <title>/<meta>/<link> that React 19 hoists into <head>; prerender bakes them into the static HTML. Site defaults (name, canonical origin https://vmasdani.my.id, OG image) live in app/lib/site.ts, not in a request. robots.txt, sitemap.xml and sitemap.txt are prerendered resource routes (app/routes/*.ts) built from the blog posts + the tool registry; do not add static copies to public/.

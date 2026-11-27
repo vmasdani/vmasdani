@@ -1,9 +1,12 @@
 ---
 paths:
-  - 'resources/js/**'
+  - 'app/**'
 ---
 
 # Js
 
-## Public site = shadcn inset sidebar; / is featured post not a list
-Public site (home, blog, tools) uses layouts/site-layout.tsx = SidebarProvider + SiteSidebar (inset, collapsible=icon) + SidebarInset. Mobile works automatically via the ui/sidebar Sheet + the SidebarTrigger in the header — do NOT remove the trigger. SiteSidebar (components/site-sidebar.tsx) lists Blog group (Home /, Blog /blog) + Utilities group (tools) and social footer (GitHub/LinkedIn/Facebook in a shared `social` const). Do NOT reuse the starter AppSidebar (fake Acme data) for public pages. Route map: GET / -> BlogController@home renders page 'home' showing ONLY the featured 'welcome' post (big 'Valian Masdani's Blog' hero, not a list). GET /blog -> index (the searchable list). GET /blog/{slug} -> article. Emoji per post title comes from App\Support\Emoji::forPost (keyword map, falls back to a pencil); exposed as post['emoji'] via Blog::read().
+## Public site = shadcn inset sidebar; / is the featured post, not a list
+Pages use layouts/site-layout.tsx = SidebarProvider + SiteSidebar (inset, collapsible=icon) + SidebarInset. Mobile works via the ui/sidebar Sheet + the SidebarTrigger in the header; do NOT remove the trigger. SiteSidebar lists the Blog group (Home /, Blog /blog), the Utilities group (from the tool registry) and the social footer. Route map lives in app/routes.ts: / -> pages/home.tsx (featured 'welcome' post + map cards), /blog -> searchable list (client-side ?q= filter), /blog/:slug -> article, /tools and /tools/{slug} (one route per file in pages/tools), plus the crawler resource routes and a `*` not-found page.
+
+## Data comes from build-time loaders, never fetch-to-own-server
+Route `loader`s run only during prerender (ssr: false), so they may read the blog through lib/posts.server.ts (import.meta.glob of /blog/*.md). Components read them with useLoaderData. Keep `window`/`localStorage` access out of module scope (pages are rendered in Node first); the theme is applied pre-paint by the inline script in root.tsx.
