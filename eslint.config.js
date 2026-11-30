@@ -1,7 +1,6 @@
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
-import react from 'eslint-plugin-react';
-import reactHooks from 'eslint-plugin-react-hooks';
+import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import typescript from 'typescript-eslint';
 
@@ -9,36 +8,31 @@ import typescript from 'typescript-eslint';
 export default [
     js.configs.recommended,
     ...typescript.configs.recommended,
+    ...svelte.configs.recommended,
     {
-        ...react.configs.flat.recommended,
-        ...react.configs.flat['jsx-runtime'], // Required for React 17+
         languageOptions: {
             globals: {
                 ...globals.browser,
-            },
-        },
-        rules: {
-            'react/react-in-jsx-scope': 'off',
-            'react/prop-types': 'off',
-            'react/no-unescaped-entities': 'off',
-        },
-        settings: {
-            react: {
-                version: 'detect',
+                ...globals.node,
             },
         },
     },
     {
-        plugins: {
-            'react-hooks': reactHooks,
+        files: ['**/*.svelte', '**/*.svelte.ts'],
+        languageOptions: {
+            parserOptions: {
+                parser: typescript.parser,
+                extraFileExtensions: ['.svelte'],
+            },
         },
         rules: {
-            'react-hooks/rules-of-hooks': 'error',
-            'react-hooks/exhaustive-deps': 'warn',
+            // Plain <a href> to internal routes is fine: there is no base path.
+            'svelte/no-navigation-without-resolve': 'off',
         },
     },
     {
-        ignores: ['node_modules', 'public', 'build', '.react-router', '.cloudflare'],
+        ignores: ['node_modules', 'static', 'build', '.svelte-kit', '.cloudflare', 'app'],
     },
+    ...svelte.configs.prettier,
     prettier, // Turn off all rules that might conflict with Prettier
 ];

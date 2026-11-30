@@ -9,7 +9,7 @@
 /.zed
 /node_modules
 /build
-/.react-router
+/.svelte-kit
 /.cloudflare
 npm-debug.log
 yarn-error.log

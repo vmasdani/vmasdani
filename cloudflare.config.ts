@@ -1,9 +1,9 @@
 import { defineConfig, triggers } from 'cf/config';
 
 /**
- * Assets-only Worker: build/client (the React Router prerender output) is
+ * Assets-only Worker: build/ (the SvelteKit adapter-static prerender output) is
  * uploaded as static assets with no Worker script, so nothing runs per request.
- * Deployed with `cf deploy build/client` (see build.sh).
+ * Deployed with `cf deploy build` (see build.sh).
  *
  * Served through a route on the existing proxied apex record instead of a
  * custom domain, so the zone's DNS (A record, MX, wildcard) stays untouched
