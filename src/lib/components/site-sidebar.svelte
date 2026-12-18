@@ -87,7 +87,7 @@
                 </SidebarMenuItem>
                 {#each portfolioDemos as demo (demo.slug)}
                     <SidebarMenuItem>
-                        <SidebarMenuButton href={demoPath(demo.slug)} isActive={matches(path, demoPath(demo.slug))} tooltip={demo.title}>
+                        <SidebarMenuButton href={demoPath(demo.slug)} target="_blank" tooltip="{demo.title} (opens in a new tab)">
                             <demo.icon />
                             <span>{demo.title}</span>
                         </SidebarMenuButton>

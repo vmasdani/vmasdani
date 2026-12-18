@@ -18,8 +18,9 @@
                     var a = localStorage.getItem('appearance') || 'system';
                     var d = a === 'dark' || (a === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
                     // Portfolio demos (/portfolio/{demo}) default to dark with their own saved choice.
-                    if (/^\/portfolio\/[^/]+\/?$/.test(location.pathname)) {
+                    if (/^\/portfolio\/[^/]+(\/[^/]+)?\/?$/.test(location.pathname)) {
                         d = localStorage.getItem('portfolio-appearance') !== 'light';
+                        document.documentElement.dataset.theme = 'app';
                     }
                     document.documentElement.classList.toggle('dark', d);
                 } catch (e) {}

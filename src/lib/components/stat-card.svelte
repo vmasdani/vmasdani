@@ -13,7 +13,7 @@
     let { label, value, hint, tone = 'default', class: className }: Props = $props();
 </script>
 
-<div class={cn('rounded-lg border bg-card p-4', className)}>
+<div class={cn('rounded-2xl border bg-card p-4', className)}>
     <p class="text-xs text-muted-foreground">{label}</p>
     <p
         class={cn(

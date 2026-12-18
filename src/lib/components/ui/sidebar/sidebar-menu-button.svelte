@@ -32,16 +32,20 @@
     interface Props {
         /** Renders a link; the React version used `asChild` + <Link>. */
         href?: string;
+        /** Link target; '_blank' also sets rel="noopener noreferrer". */
+        target?: '_blank';
         isActive?: boolean;
         variant?: NonNullable<Variants['variant']>;
         size?: NonNullable<Variants['size']>;
         /** Shown to the right of the button while the sidebar is collapsed to icons. */
         tooltip?: string;
         class?: string;
+        /** Click handler for the <button> form. */
+        onclick?: () => void;
         children?: Snippet;
     }
 
-    let { href, isActive = false, variant = 'default', size = 'default', tooltip, class: className, children }: Props = $props();
+    let { href, target, isActive = false, variant = 'default', size = 'default', tooltip, class: className, onclick, children }: Props = $props();
 
     const sidebar = useSidebar();
     const classes = $derived(cn(sidebarMenuButtonVariants({ variant, size }), className));
@@ -49,11 +53,11 @@
 
 {#snippet button(props: Record<string, unknown>)}
     {#if href}
-        <a {...props} {href} data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size={size} data-active={isActive} class={classes}>
+        <a {...props} {href} {target} rel={target === '_blank' ? 'noopener noreferrer' : undefined} data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size={size} data-active={isActive} class={classes}>
             {@render children?.()}
         </a>
     {:else}
-        <button {...props} data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size={size} data-active={isActive} class={classes}>
+        <button {...props} type="button" {onclick} data-slot="sidebar-menu-button" data-sidebar="menu-button" data-size={size} data-active={isActive} class={classes}>
             {@render children?.()}
         </button>
     {/if}

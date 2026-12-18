@@ -4,7 +4,7 @@ import { tools } from './tools';
 
 describe('tool registry', () => {
     it('has exactly one route per registered tool', () => {
-        const routes = new URL('../routes/tools/', import.meta.url);
+        const routes = new URL('../routes/(site)/tools/', import.meta.url);
         const pages = readdirSync(routes, { withFileTypes: true })
             .filter((entry) => entry.isDirectory() && existsSync(new URL(`${entry.name}/+page.svelte`, routes)))
             .map((entry) => entry.name)

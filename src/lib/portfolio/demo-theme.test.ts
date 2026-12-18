@@ -11,6 +11,7 @@ describe('demo theme', () => {
     it('recognises demo routes only', () => {
         expect(isDemoPath('/portfolio/erp')).toBe(true);
         expect(isDemoPath('/portfolio/pos/')).toBe(true);
+        expect(isDemoPath('/portfolio/erp/inventory')).toBe(true);
         expect(isDemoPath('/portfolio')).toBe(false);
         expect(isDemoPath('/tools/uuid')).toBe(false);
     });

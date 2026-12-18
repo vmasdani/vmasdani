@@ -11,7 +11,7 @@ export function parseDemoAppearance(raw: string | null): DemoAppearance {
     return raw === 'light' ? 'light' : 'dark';
 }
 
-/** True for a demo page (/portfolio/erp), false for the portfolio index and the rest of the site. */
+/** True inside a demo app (/portfolio/erp, /portfolio/erp/inventory), false for the portfolio index and the rest of the site. */
 export function isDemoPath(pathname: string): boolean {
-    return /^\/portfolio\/[^/]+\/?$/.test(pathname);
+    return /^\/portfolio\/[^/]+(\/[^/]+)?\/?$/.test(pathname);
 }

@@ -12,14 +12,16 @@ class DemoAppearanceStore {
         document.documentElement.classList.toggle('dark', this.current === 'dark');
     }
 
-    /** Apply the demo's saved choice (dark by default) and its accent. Returns the cleanup that restores the site. */
+    /** Apply the demo's saved choice (dark by default), its accent and the rounded app theme. Returns the cleanup that restores the site. */
     enter(accent: string): () => void {
         this.current = parseDemoAppearance(localStorage.getItem(DEMO_APPEARANCE_KEY));
         this.#apply();
         document.documentElement.dataset.accent = accent;
+        document.documentElement.dataset.theme = 'app';
 
         return () => {
             delete document.documentElement.dataset.accent;
+            delete document.documentElement.dataset.theme;
             appearance.reapply();
         };
     }

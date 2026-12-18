@@ -8,7 +8,7 @@ Area rules live in `.ai/rules` (settled decisions and non-obvious traps). Before
 
 ## Layout
 
-- `src/routes/` — SvelteKit routes (`+layout.svelte` site shell, `+page.svelte` pages, `+page.server.ts` build-time loads, `+server.ts` crawler files, `tools/{slug}/` one folder per tool).
+- `src/routes/` — SvelteKit routes (`(site)/+layout.svelte` blog/utilities shell, `(demo)/portfolio/{slug}/` standalone portfolio demo apps, `+page.svelte` pages, `+page.server.ts` build-time loads, `+server.ts` crawler files, `tools/{slug}/` one folder per tool).
 - `src/lib/` — pure logic (`*.ts` + colocated `*.test.ts`), runes state (`*.svelte.ts`), `components/` (site components) and `components/ui/` (shadcn-style primitives).
 - `blog/*.md` — posts (YAML front matter), parsed at build time.
 - `static/` — static files copied as-is.
@@ -24,7 +24,7 @@ Area rules live in `.ai/rules` (settled decisions and non-obvious traps). Before
 - Bun only (no npm/npx, no package-lock.json). Ask before adding or removing dependencies.
 - Svelte 5 runes only (`$state`, `$derived`, `$effect`, `$props`, `onclick`, snippets). Never `export let`, `$:`, `on:click`, `createEventDispatcher` or svelte/store.
 - Imports use `#lib/...` with the file extension (`#lib/tools.ts`, `#lib/components/ui/button/index.ts`); `$lib` no longer exists in SvelteKit 3.
-- New tool: registry entry in `src/lib/tools.ts` + page `src/routes/tools/{slug}/+page.svelte` (sitemap and sidebar pick it up) + pure logic in `src/lib/*.ts` with a colocated `*.test.ts`.
+- New tool: registry entry in `src/lib/tools.ts` + page `src/routes/(site)/tools/{slug}/+page.svelte` (sitemap and sidebar pick it up) + pure logic in `src/lib/*.ts` with a colocated `*.test.ts`.
 - Test every change with a Vitest test next to the code; run the narrowest test file, then `bun run test`.
 - Tools never call our own server. Use browser APIs or public CORS-enabled services; ML models load from their upstream CDNs.
 - Be concise in replies.

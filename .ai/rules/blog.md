@@ -9,7 +9,7 @@ paths:
 Each blog/*.md file is a post; the slug is the filename minus its date/number prefix. Front matter is real YAML (parsed with `yaml` in src/lib/blog.ts) and the body is rendered by the escape-first renderer in src/lib/markdown.ts, all during SvelteKit prerender (+page.server.ts loads), so posts ship as static HTML. `draft: true` hides a post from listings, the sitemap and prerender.
 
 ## Blog infographics come from `infographic:` front matter
-`infographic:` is a block list of `"EMOJI Short label"` items; normalizeInfographic splits each into emoji/label. Rendered by lib/components/post-infographic.svelte at the top of routes/blog/[slug]/+page.svelte and reused (first 3 points) as the home "map" card grid. The welcome post has none on purpose. Prefer HTML infographics over images (dark mode, responsive, tiny payload).
+`infographic:` is a block list of `"EMOJI Short label"` items; normalizeInfographic splits each into emoji/label. Rendered by lib/components/post-infographic.svelte at the top of routes/(site)/blog/[slug]/+page.svelte and reused (first 3 points) as the home "map" card grid. The welcome post has none on purpose. Prefer HTML infographics over images (dark mode, responsive, tiny payload).
 
 ## Poster-style guides come from `guide:` front matter
 A post may declare `guide:` (title, subtitle, columns[{tone: do|context|dont, title, subtitle, items[{icon, title, body, emphasis?, pointsLabel?, points?, note?{label,text}, tip?}]}], mentalModel[{icon,text}], motto). lib/components/post-guide.svelte renders it instead of the small infographic, with the Markdown essay below. Keep `infographic:` too: the home map cards still read it.

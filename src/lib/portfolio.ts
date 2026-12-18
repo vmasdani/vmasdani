@@ -1,5 +1,29 @@
 import type { Icon } from '#lib/tools.ts';
-import { BuildingsIcon, CashRegisterIcon, CircuitryIcon, CreditCardIcon, FactoryIcon } from 'phosphor-svelte';
+import {
+    BankIcon,
+    BellIcon,
+    BuildingsIcon,
+    CalculatorIcon,
+    CashRegisterIcon,
+    ChartBarIcon,
+    ChartLineIcon,
+    ChartPieSliceIcon,
+    CircuitryIcon,
+    ClockIcon,
+    CreditCardIcon,
+    DropIcon,
+    FactoryIcon,
+    GaugeIcon,
+    GearSixIcon,
+    KanbanIcon,
+    ListBulletsIcon,
+    PackageIcon,
+    QrCodeIcon,
+    ReceiptIcon,
+    ShoppingCartIcon,
+    StorefrontIcon,
+    TerminalIcon,
+} from 'phosphor-svelte';
 
 /**
  * Portfolio registry: the interactive demos (one route each under
@@ -8,6 +32,13 @@ import { BuildingsIcon, CashRegisterIcon, CircuitryIcon, CreditCardIcon, Factory
  */
 
 export type DemoAccent = 'blue' | 'orange' | 'green' | 'red' | 'violet';
+
+/** A page of a demo app, shown in its own sidebar. '' is the app's landing page. */
+export interface DemoSection {
+    slug: string;
+    title: string;
+    icon: Icon;
+}
 
 export interface PortfolioDemo {
     slug: string;
@@ -18,6 +49,8 @@ export interface PortfolioDemo {
     icon: Icon;
     /** Colour theme of the demo (see [data-accent] in app.css). */
     accent: DemoAccent;
+    /** Pages of the demo app, one route each under /portfolio/{slug}/{section}. */
+    sections: DemoSection[];
 }
 
 export const portfolioDemos: PortfolioDemo[] = [
@@ -29,6 +62,13 @@ export const portfolioDemos: PortfolioDemo[] = [
             'Items, multi-level bills of materials, purchase orders that climb an approval chain by amount, goods receipt, work orders and a signed stock ledger. Runs entirely in your browser with fake data.',
         icon: FactoryIcon,
         accent: 'blue',
+        sections: [
+            { slug: '', title: 'Overview', icon: ChartPieSliceIcon },
+            { slug: 'inventory', title: 'Inventory', icon: PackageIcon },
+            { slug: 'purchasing', title: 'Purchasing', icon: ShoppingCartIcon },
+            { slug: 'production', title: 'Production', icon: GearSixIcon },
+            { slug: 'ledger', title: 'Stock ledger', icon: ListBulletsIcon },
+        ],
     },
     {
         slug: 'construction',
@@ -38,6 +78,13 @@ export const portfolioDemos: PortfolioDemo[] = [
             'Project control for a contractor: tender pipeline, contract value with PPN and final PPh, projected vs realized budget, progress billing terms and a portfolio recap. Runs entirely in your browser with fake data.',
         icon: BuildingsIcon,
         accent: 'orange',
+        sections: [
+            { slug: '', title: 'Dashboard', icon: ChartBarIcon },
+            { slug: 'pipeline', title: 'Tender pipeline', icon: KanbanIcon },
+            { slug: 'projects', title: 'Projects', icon: BuildingsIcon },
+            { slug: 'budget', title: 'Budget', icon: CalculatorIcon },
+            { slug: 'billing', title: 'Billing', icon: ReceiptIcon },
+        ],
     },
     {
         slug: 'iot',
@@ -47,6 +94,12 @@ export const portfolioDemos: PortfolioDemo[] = [
             'A simulated house: temperature, humidity, soil moisture and power meters publishing to an MQTT-style topic bus, a garden valve with schedule, auto mode and manual override, threshold alerts and live charts. No hardware, no network.',
         icon: CircuitryIcon,
         accent: 'green',
+        sections: [
+            { slug: '', title: 'Dashboard', icon: GaugeIcon },
+            { slug: 'garden', title: 'Garden valve', icon: DropIcon },
+            { slug: 'alerts', title: 'Alerts', icon: BellIcon },
+            { slug: 'log', title: 'Topic log', icon: TerminalIcon },
+        ],
     },
     {
         slug: 'pos',
@@ -56,6 +109,11 @@ export const portfolioDemos: PortfolioDemo[] = [
             'A point of sale built for a small shop counter: product grid, cart, discount, PPN 11%, quick cash tenders and change, shift open and close with cash reconciliation, and a printable 58 mm receipt. Works offline.',
         icon: CashRegisterIcon,
         accent: 'red',
+        sections: [
+            { slug: '', title: 'Register', icon: CashRegisterIcon },
+            { slug: 'shift', title: 'Shift', icon: ClockIcon },
+            { slug: 'sales', title: 'Sales', icon: ReceiptIcon },
+        ],
     },
     {
         slug: 'payments',
@@ -65,6 +123,13 @@ export const portfolioDemos: PortfolioDemo[] = [
             'A merchant aggregator dashboard: merchants, a transaction list with filters, per-method fees, D+1 settlement batches and a QRIS-style checkout page with a countdown. All transactions are fake and the QR code cannot be paid.',
         icon: CreditCardIcon,
         accent: 'violet',
+        sections: [
+            { slug: '', title: 'Dashboard', icon: ChartLineIcon },
+            { slug: 'transactions', title: 'Transactions', icon: ListBulletsIcon },
+            { slug: 'settlement', title: 'Settlement', icon: BankIcon },
+            { slug: 'merchants', title: 'Merchants', icon: StorefrontIcon },
+            { slug: 'checkout', title: 'QR checkout', icon: QrCodeIcon },
+        ],
     },
 ];
 
@@ -293,12 +358,19 @@ export const featuredProject = {
     imageAlt: "Revan facing Darth Malak on the Star Forge with Vergil's Force Edge style: purple and blue sabers",
 };
 
-export function demoPath(slug: string): string {
-    return `/portfolio/${slug}`;
+export function demoPath(slug: string, section = ''): string {
+    return section === '' ? `/portfolio/${slug}` : `/portfolio/${slug}/${section}`;
 }
 
 export function demoForPath(path: string): PortfolioDemo | undefined {
     const match = /^\/portfolio\/([^/?#]+)/.exec(path);
 
     return match ? portfolioDemos.find((demo) => demo.slug === match[1]) : undefined;
+}
+
+/** The demo section a path points at ('' = landing page), or undefined. */
+export function sectionForPath(demo: PortfolioDemo, path: string): DemoSection | undefined {
+    const rest = path.replace(/\/$/, '').slice(`/portfolio/${demo.slug}`.length).replace(/^\//, '');
+
+    return demo.sections.find((section) => section.slug === rest);
 }

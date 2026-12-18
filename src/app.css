@@ -291,6 +291,62 @@
     --sidebar-primary-foreground: oklch(0.985 0 0);
 }
 
+/*
+  Portfolio demo apps: rounder shapes and Instrument Sans, so they feel like
+  standalone apps (the blog stays square on Roboto). The ui/* components keep
+  their rounded-none class strings; these unlayered rules beat the layered
+  Tailwind utilities. data-theme="app" is set on the demo wrapper (SSR) and on
+  <html> (pre-paint in app.html, then by DemoApp) so portalled popovers match.
+*/
+[data-theme='app'],
+html[data-theme='app'] body {
+    font-family: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+[data-theme='app']
+    :is(
+        [data-slot='button'],
+        [data-slot='input'],
+        [data-slot='textarea'],
+        [data-slot='select-trigger'],
+        [data-slot='tabs-list'],
+        [data-slot='alert'],
+        [data-slot='sidebar-menu-button'],
+        [data-slot='select-item'],
+        [data-slot='dropdown-menu-item'],
+        [data-slot='tooltip-content'],
+        [data-slot='skeleton']
+    ) {
+    border-radius: 0.75rem;
+}
+
+[data-theme='app']
+    :is(
+        [data-slot='card'],
+        [data-slot='select-content'],
+        [data-slot='dropdown-menu-content'],
+        [data-slot='sidebar-inner'],
+        [data-slot='sidebar-inset']
+    ) {
+    border-radius: 1.25rem;
+}
+
+[data-theme='app'] [data-slot='tabs-trigger'] {
+    border-radius: 0.5rem;
+}
+
+[data-theme='app'] [data-slot='badge'] {
+    border-radius: 9999px;
+}
+
+[data-theme='app'] [data-slot='checkbox'] {
+    border-radius: 0.375rem;
+}
+
+[data-theme='app'] [data-slot='card'] {
+    font-size: 0.875rem;
+}
+
 /* 58 mm receipt printing for the POS demo: print only the receipt. */
 @media print {
     body:has(.print-receipt) * {

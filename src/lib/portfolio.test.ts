@@ -1,16 +1,35 @@
-import { demoForPath, featuredProject, portfolioDemos, portfolioProjects } from '#lib/portfolio.ts';
+import { demoForPath, demoPath, featuredProject, portfolioDemos, portfolioProjects, sectionForPath } from '#lib/portfolio.ts';
 import { existsSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('portfolio registry', () => {
-    it('has exactly one route per demo', () => {
-        const routes = new URL('../routes/portfolio/', import.meta.url);
+    const routes = new URL('../routes/(demo)/portfolio/', import.meta.url);
+
+    it('has exactly one app per demo', () => {
         const pages = readdirSync(routes, { withFileTypes: true })
-            .filter((entry) => entry.isDirectory() && existsSync(new URL(`${entry.name}/+page.svelte`, routes)))
+            .filter((entry) => entry.isDirectory() && existsSync(new URL(`${entry.name}/+layout.svelte`, routes)))
             .map((entry) => entry.name)
             .sort();
 
         expect(portfolioDemos.map((demo) => demo.slug).sort()).toEqual(pages);
+    });
+
+    it('has exactly one page per demo section', () => {
+        for (const demo of portfolioDemos) {
+            const base = new URL(`${demo.slug}/`, routes);
+            const pages = readdirSync(base, { withFileTypes: true })
+                .filter((entry) => entry.isDirectory() && existsSync(new URL(`${entry.name}/+page.svelte`, base)))
+                .map((entry) => entry.name);
+
+            expect(existsSync(new URL('+page.svelte', base))).toBe(true);
+            expect(
+                demo.sections
+                    .map((section) => section.slug)
+                    .filter(Boolean)
+                    .sort(),
+            ).toEqual(pages.sort());
+            expect(demo.sections[0].slug).toBe('');
+        }
     });
 
     it('gives every demo its own accent', () => {
@@ -43,5 +62,12 @@ describe('portfolio registry', () => {
         expect(demoForPath('/portfolio/pos')?.title).toBe('Practical POS');
         expect(demoForPath('/portfolio')).toBeUndefined();
         expect(demoForPath('/tools/uuid')).toBeUndefined();
+
+        const erp = demoForPath('/portfolio/erp/purchasing')!;
+        expect(erp.slug).toBe('erp');
+        expect(sectionForPath(erp, '/portfolio/erp/purchasing')?.title).toBe('Purchasing');
+        expect(sectionForPath(erp, '/portfolio/erp')?.slug).toBe('');
+        expect(demoPath('erp', 'ledger')).toBe('/portfolio/erp/ledger');
+        expect(demoPath('erp')).toBe('/portfolio/erp');
     });
 });
