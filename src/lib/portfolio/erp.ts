@@ -1,7 +1,7 @@
 import { sequenceId } from '#lib/portfolio/random.ts';
 
 /**
- * Mini ERP: items, multi-level bills of materials, purchase orders with an
+ * Supply chain of the EPC ERP demo: items, multi-level bills of materials, purchase orders with an
  * amount-based approval chain, a signed stock ledger and work orders.
  * Every function is pure and returns new state, so the page just reassigns.
  */
@@ -284,58 +284,47 @@ export function inventoryValue(items: Item[], levels: Record<string, number>): n
     return items.reduce((sum, item) => sum + Math.max(0, levels[item.sku] ?? 0) * item.cost, 0);
 }
 
-/** A small furniture workshop: steel and wood become frames and tops, then desks. */
+/** Panel-maker supply chain: plate, copper and components become enclosures and busbar sets, then panels. */
 export function seedErp(at = '2026-12-01T08:00:00.000Z'): ErpState {
     const items: Item[] = [
-        { sku: 'RM-STEEL', name: 'Steel hollow 40x40 (6 m)', unit: 'bar', kind: 'raw', cost: 185_000, reorderPoint: 10 },
-        { sku: 'RM-PLY', name: 'Plywood 18 mm sheet', unit: 'sheet', kind: 'raw', cost: 320_000, reorderPoint: 6 },
-        { sku: 'RM-BOLT', name: 'Bolt M8 set', unit: 'pcs', kind: 'raw', cost: 2_500, reorderPoint: 100 },
-        { sku: 'RM-PAINT', name: 'Powder coat (kg)', unit: 'kg', kind: 'raw', cost: 95_000, reorderPoint: 5 },
-        { sku: 'RM-EDGE', name: 'Edge banding (m)', unit: 'm', kind: 'raw', cost: 6_000, reorderPoint: 40 },
-        { sku: 'SA-FRAME', name: 'Desk frame, coated', unit: 'pcs', kind: 'sub', cost: 0, reorderPoint: 2 },
-        { sku: 'SA-TOP', name: 'Desk top 120x60', unit: 'pcs', kind: 'sub', cost: 0, reorderPoint: 2 },
-        { sku: 'FG-DESK', name: 'Office desk 120', unit: 'pcs', kind: 'finished', cost: 0, reorderPoint: 3 },
+        { sku: 'RM-PLATE', name: 'Steel plate 2 mm (1,2 x 2,4 m)', unit: 'sheet', kind: 'raw', cost: 650_000, reorderPoint: 20 },
+        { sku: 'RM-CU', name: 'Copper busbar 10 x 100 (4 m)', unit: 'bar', kind: 'raw', cost: 4_200_000, reorderPoint: 6 },
+        { sku: 'RM-MCCB', name: 'MCCB 3P 250A', unit: 'pcs', kind: 'raw', cost: 3_800_000, reorderPoint: 8 },
+        { sku: 'RM-CABLE', name: 'Control cable NYAF 2,5 mm² (100 m)', unit: 'roll', kind: 'raw', cost: 900_000, reorderPoint: 10 },
+        { sku: 'RM-PAINT', name: 'Powder coat RAL 7035 (kg)', unit: 'kg', kind: 'raw', cost: 95_000, reorderPoint: 25 },
+        { sku: 'SA-ENCL', name: 'Enclosure 2000 x 800 x 600, coated', unit: 'pcs', kind: 'sub', cost: 0, reorderPoint: 2 },
+        { sku: 'SA-BUS', name: 'Busbar set 2500A, fabricated', unit: 'set', kind: 'sub', cost: 0, reorderPoint: 2 },
+        { sku: 'FG-LVMDP', name: 'LVMDP section 2500A', unit: 'pcs', kind: 'finished', cost: 0, reorderPoint: 1 },
     ];
     const boms: Boms = {
-        'SA-FRAME': [
-            { sku: 'RM-STEEL', qty: 2 },
-            { sku: 'RM-BOLT', qty: 12 },
-            { sku: 'RM-PAINT', qty: 1 },
+        'SA-ENCL': [
+            { sku: 'RM-PLATE', qty: 6 },
+            { sku: 'RM-PAINT', qty: 8 },
         ],
-        'SA-TOP': [
-            { sku: 'RM-PLY', qty: 0.5 },
-            { sku: 'RM-EDGE', qty: 4 },
-        ],
-        'FG-DESK': [
-            { sku: 'SA-FRAME', qty: 1 },
-            { sku: 'SA-TOP', qty: 1 },
-            { sku: 'RM-BOLT', qty: 8 },
+        'SA-BUS': [{ sku: 'RM-CU', qty: 3 }],
+        'FG-LVMDP': [
+            { sku: 'SA-ENCL', qty: 1 },
+            { sku: 'SA-BUS', qty: 1 },
+            { sku: 'RM-MCCB', qty: 4 },
+            { sku: 'RM-CABLE', qty: 2 },
         ],
     };
     const opening: [string, number][] = [
-        ['RM-STEEL', 14],
-        ['RM-PLY', 5],
-        ['RM-BOLT', 260],
-        ['RM-PAINT', 6],
-        ['RM-EDGE', 60],
-        ['SA-FRAME', 1],
-        ['FG-DESK', 2],
+        ['RM-PLATE', 26],
+        ['RM-CU', 5],
+        ['RM-MCCB', 12],
+        ['RM-CABLE', 14],
+        ['RM-PAINT', 40],
+        ['SA-ENCL', 1],
+        ['FG-LVMDP', 1],
     ];
     const moves = opening.map(
         ([sku, qty], i): StockMove => ({ id: sequenceId('MV', i + 1, 5), sku, qty, reason: 'opening', ref: 'Opening balance', at }),
     );
 
     let state: ErpState = { items, boms, orders: [], moves, workOrders: [], seq: moves.length };
-    state = createPo(state, 'CV Baja Ringan Demo', [{ sku: 'RM-STEEL', qty: 20, price: 180_000 }], at);
-    state = createPo(
-        state,
-        'UD Kayu Contoh',
-        [
-            { sku: 'RM-PLY', qty: 12, price: 315_000 },
-            { sku: 'RM-EDGE', qty: 100, price: 5_500 },
-        ],
-        at,
-    );
+    state = createPo(state, 'CV Baja Contoh', [{ sku: 'RM-PLATE', qty: 30, price: 640_000 }], at);
+    state = createPo(state, 'PT Tembaga Fiktif', [{ sku: 'RM-CU', qty: 8, price: 4_150_000 }], at);
     state = submitPo(state, state.orders[0].id);
 
     return state;

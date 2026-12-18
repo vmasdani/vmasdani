@@ -11,7 +11,7 @@
     const itemName = (sku: string) => erp.data.items.find((item) => item.sku === sku)?.name ?? sku;
     const unit = (sku: string) => erp.data.items.find((item) => item.sku === sku)?.unit ?? '';
     const buildable = $derived(Object.keys(erp.data.boms).map((sku) => ({ value: sku, label: `${sku} · ${itemName(sku)}` })));
-    let product = $state('FG-DESK');
+    let product = $state('FG-LVMDP');
     let qty = $state(1);
     const missing = $derived(shortages(erp.data, product, qty));
     const raw = $derived(qty > 0 ? Object.entries(explodeBom(erp.data.boms, product, qty)) : []);

@@ -35,13 +35,13 @@
         erp.data.items.filter((item) => item.kind === 'raw').map((item) => ({ value: item.sku, label: `${item.sku} · ${item.name}` })),
     );
     let supplier = $state('');
-    let draftLines = $state<PoLine[]>([{ sku: 'RM-PLY', qty: 10, price: 320_000 }]);
+    let draftLines = $state<PoLine[]>([{ sku: 'RM-PLATE', qty: 20, price: 650_000 }]);
     const draftTotal = $derived(poTotal({ lines: draftLines }));
 
     function createOrder() {
         if (erp.run((state) => createPo(state, supplier, $state.snapshot(draftLines), now()))) {
             supplier = '';
-            draftLines = [{ sku: 'RM-PLY', qty: 10, price: 320_000 }];
+            draftLines = [{ sku: 'RM-PLATE', qty: 20, price: 650_000 }];
         }
     }
 </script>
@@ -82,7 +82,7 @@
             </div>
         {/each}
         <div class="flex flex-wrap gap-2">
-            <Button variant="outline" onclick={() => draftLines.push({ sku: 'RM-BOLT', qty: 100, price: 2_500 })}><PlusIcon /> Add line</Button>
+            <Button variant="outline" onclick={() => draftLines.push({ sku: 'RM-CABLE', qty: 5, price: 900_000 })}><PlusIcon /> Add line</Button>
             <Button onclick={createOrder}><PackageIcon /> Create draft PO</Button>
         </div>
     </CardContent>

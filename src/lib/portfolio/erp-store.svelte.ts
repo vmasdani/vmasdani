@@ -1,6 +1,6 @@
 import { seedErp, type ErpState } from '#lib/portfolio/erp.ts';
 
-/** Mini ERP state shared by the demo's pages; persisted by its layout. */
+/** Supply-chain state (purchasing, stock, production) of the EPC ERP demo, shared by the demo's pages; persisted by its layout. */
 class ErpStore {
     data = $state<ErpState>(seedErp());
     error = $state<string | null>(null);

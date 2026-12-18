@@ -127,6 +127,17 @@ export function evaluateRules(rules: Rule[], readings: Readings): Rule[] {
 
 export type ValveMode = 'auto' | 'open' | 'closed';
 
+export type Circuit = 'base' | 'lighting' | 'kitchen' | 'pump';
+
+export const CIRCUIT_LABELS: Record<Circuit, string> = {
+    base: 'Fridge, router & standby',
+    lighting: 'Lighting & AC',
+    kitchen: 'Kitchen & appliances',
+    pump: 'Garden pump',
+};
+
+const zeroCircuits = (): Record<Circuit, number> => ({ base: 0, lighting: 0, kitchen: 0, pump: 0 });
+
 export interface SimState {
     /** Virtual minutes since midnight of day 0. */
     minute: number;
@@ -134,6 +145,8 @@ export interface SimState {
     valveOpen: boolean;
     /** Energy used today, watt-hours. */
     energyWh: number;
+    /** Today's energy split by circuit, watt-hours (sums to energyWh up to rounding). */
+    circuitsWh: Record<Circuit, number>;
     seed: number;
 }
 
@@ -141,7 +154,14 @@ export const MOISTURE_LOW = 30;
 export const MOISTURE_HIGH = 70;
 
 export function initialSim(seed = 7): SimState {
-    return { minute: 6 * 60 - 10, readings: { temperature: 26, humidity: 78, moisture: 42, power: 180 }, valveOpen: false, energyWh: 0, seed };
+    return {
+        minute: 6 * 60 - 10,
+        readings: { temperature: 26, humidity: 78, moisture: 42, power: 180 },
+        valveOpen: false,
+        energyWh: 0,
+        circuitsWh: zeroCircuits(),
+        seed,
+    };
 }
 
 /** Valve decision: manual override wins; auto follows the schedule, plus a moisture guard. */
@@ -183,12 +203,27 @@ export function stepSim(state: SimState, minutes: number, mode: ValveMode, sched
     const dryRate = 0.04 + Math.max(0, temperature - 24) * 0.01;
     const moisture = round1(clamp(state.readings.moisture + (valveOpen ? 1.2 : -dryRate) * minutes, 5, 95));
     const isEvening = day >= 18 * 60 && day < 23 * 60;
-    const spike = rng() < 0.08 ? 1800 + rng() * 600 : 0; // kettle / iron
-    const power = Math.round(clamp(150 + (isEvening ? 450 : 0) + (valveOpen ? 45 : 0) + spike + noise() * 40, 60, 4000));
+    const spike = rng() < 0.03 ? 1600 + rng() * 500 : 0; // kettle / iron
+    const lighting = isEvening ? 450 : 0;
+    const pump = valveOpen ? 45 : 0;
+    const power = Math.round(clamp(150 + lighting + pump + spike + noise() * 40, 60, 4000));
     const newDay = Math.floor(minute / 1440) !== Math.floor(state.minute / 1440);
     const energyWh = Math.round((newDay ? 0 : state.energyWh) + (power * minutes) / 60);
+    const draw: Record<Circuit, number> = { lighting, pump, kitchen: Math.round(spike), base: 0 };
+    draw.base = Math.max(0, power - draw.lighting - draw.pump - draw.kitchen);
+    const previous = newDay ? zeroCircuits() : (state.circuitsWh ?? zeroCircuits());
+    const circuitsWh = Object.fromEntries(
+        (Object.keys(draw) as Circuit[]).map((c) => [c, Math.round(previous[c] + (draw[c] * minutes) / 60)]),
+    ) as Record<Circuit, number>;
 
-    return { minute, readings: { temperature, humidity, moisture, power }, valveOpen, energyWh, seed: (state.seed * 1103515245 + 12345) >>> 0 };
+    return {
+        minute,
+        readings: { temperature, humidity, moisture, power },
+        valveOpen,
+        energyWh,
+        circuitsWh,
+        seed: (state.seed * 1103515245 + 12345) >>> 0,
+    };
 }
 
 /** Append to a fixed-size history. */

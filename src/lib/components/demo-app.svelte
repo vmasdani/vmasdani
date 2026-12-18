@@ -43,6 +43,20 @@
     const demo = $derived(portfolioDemos.find((entry) => entry.slug === slug)!);
     const path = $derived(page.url.pathname.replace(/\/$/, ''));
     const section = $derived(sectionForPath(demo, path) ?? demo.sections[0]);
+    const groups = $derived(
+        demo.sections.reduce<{ label: string; items: typeof demo.sections }[]>((acc, item) => {
+            const label = item.group ?? 'Menu';
+            const last = acc[acc.length - 1];
+
+            if (last?.label === label) {
+                last.items.push(item);
+            } else {
+                acc.push({ label, items: [item] });
+            }
+
+            return acc;
+        }, []),
+    );
 
     // The body renders only in the browser: its state comes from localStorage,
     // the clock and random seeds, which would not match the prerendered HTML.
@@ -83,19 +97,25 @@
             </SidebarHeader>
 
             <SidebarContent>
-                <SidebarGroup>
-                    <SidebarGroupLabel>Menu</SidebarGroupLabel>
-                    <SidebarMenu>
-                        {#each demo.sections as item (item.slug)}
-                            <SidebarMenuItem>
-                                <SidebarMenuButton href={demoPath(demo.slug, item.slug)} isActive={item.slug === section.slug} tooltip={item.title}>
-                                    <item.icon />
-                                    <span>{item.title}</span>
-                                </SidebarMenuButton>
-                            </SidebarMenuItem>
-                        {/each}
-                    </SidebarMenu>
-                </SidebarGroup>
+                {#each groups as group (group.label)}
+                    <SidebarGroup>
+                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                        <SidebarMenu>
+                            {#each group.items as item (item.slug)}
+                                <SidebarMenuItem>
+                                    <SidebarMenuButton
+                                        href={demoPath(demo.slug, item.slug)}
+                                        isActive={item.slug === section.slug}
+                                        tooltip={item.title}
+                                    >
+                                        <item.icon />
+                                        <span>{item.title}</span>
+                                    </SidebarMenuButton>
+                                </SidebarMenuItem>
+                            {/each}
+                        </SidebarMenu>
+                    </SidebarGroup>
+                {/each}
             </SidebarContent>
 
             <SidebarFooter>

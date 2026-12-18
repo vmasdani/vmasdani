@@ -27,7 +27,7 @@ describe('erp approvals', () => {
     });
 
     it('walks a PO from draft to received and books stock', () => {
-        let state = createPo(seedErp(), 'Supplier', [{ sku: 'RM-BOLT', qty: 1000, price: 6_000 }], AT);
+        let state = createPo(seedErp(), 'Supplier', [{ sku: 'RM-CABLE', qty: 6, price: 1_000_000 }], AT);
         const id = state.orders[0].id;
 
         expect(poTotal(state.orders[0])).toBe(6_000_000);
@@ -41,15 +41,15 @@ describe('erp approvals', () => {
         state = decidePo(state, id, 'approved', AT);
         expect(state.orders[0].status).toBe('approved');
 
-        const before = stockLevels(state.moves)['RM-BOLT'];
+        const before = stockLevels(state.moves)['RM-CABLE'];
         state = receivePo(state, id, AT);
         expect(state.orders[0].status).toBe('received');
-        expect(stockLevels(state.moves)['RM-BOLT']).toBe(before + 1000);
+        expect(stockLevels(state.moves)['RM-CABLE']).toBe(before + 6);
         expect(() => receivePo(state, id, AT)).toThrow();
     });
 
     it('stops at a rejection', () => {
-        let state = createPo(seedErp(), 'Supplier', [{ sku: 'RM-BOLT', qty: 10, price: 1_000 }], AT);
+        let state = createPo(seedErp(), 'Supplier', [{ sku: 'RM-PAINT', qty: 10, price: 1_000 }], AT);
         const id = state.orders[0].id;
         state = decidePo(submitPo(state, id), id, 'rejected', AT, 'Too expensive');
 
@@ -58,8 +58,8 @@ describe('erp approvals', () => {
     });
 
     it('rejects empty orders', () => {
-        expect(() => createPo(seedErp(), '', [{ sku: 'RM-BOLT', qty: 1, price: 1 }], AT)).toThrow();
-        expect(() => createPo(seedErp(), 'X', [{ sku: 'RM-BOLT', qty: 0, price: 1 }], AT)).toThrow();
+        expect(() => createPo(seedErp(), '', [{ sku: 'RM-PAINT', qty: 1, price: 1 }], AT)).toThrow();
+        expect(() => createPo(seedErp(), 'X', [{ sku: 'RM-PAINT', qty: 0, price: 1 }], AT)).toThrow();
     });
 });
 
@@ -67,37 +67,39 @@ describe('erp bom and production', () => {
     it('explodes multi-level BOMs to raw materials', () => {
         const { boms } = seedErp();
 
-        expect(explodeBom(boms, 'FG-DESK', 2)).toEqual({ 'RM-STEEL': 4, 'RM-BOLT': 40, 'RM-PAINT': 2, 'RM-PLY': 1, 'RM-EDGE': 8 });
+        expect(explodeBom(boms, 'FG-LVMDP', 2)).toEqual({ 'RM-PLATE': 12, 'RM-PAINT': 16, 'RM-CU': 6, 'RM-MCCB': 8, 'RM-CABLE': 4 });
         expect(() => explodeBom({ A: [{ sku: 'B', qty: 1 }], B: [{ sku: 'A', qty: 1 }] }, 'A', 1)).toThrow(/cycle/);
     });
 
     it('rolls up standard cost', () => {
         const { items, boms } = seedErp();
 
-        // frame 2*185k + 12*2.5k + 95k = 495k; top 160k + 24k = 184k; bolts 8*2.5k = 20k
-        expect(rolledCost(items, boms, 'FG-DESK')).toBe(699_000);
+        // enclosure 6*650k + 8*95k; busbar 3*4.2M; 4 MCCB * 3.8M; 2 cable rolls * 900k
+        expect(rolledCost(items, boms, 'FG-LVMDP')).toBe(34_260_000);
     });
 
     it('produces only with enough components and books the ledger', () => {
         let state = seedErp();
 
-        expect(shortages(state, 'FG-DESK', 1).map((s) => s.sku)).toEqual(['SA-TOP']);
-        expect(() => produce(state, 'FG-DESK', 1, AT)).toThrow(/SA-TOP/);
+        expect(shortages(state, 'FG-LVMDP', 1).map((s) => s.sku)).toEqual(['SA-BUS']);
+        expect(() => produce(state, 'FG-LVMDP', 1, AT)).toThrow(/SA-BUS/);
+        expect(() => produce(state, 'SA-BUS', 2, AT)).toThrow(/RM-CU/);
 
-        state = produce(state, 'SA-TOP', 2, AT);
-        state = produce(state, 'FG-DESK', 1, AT);
+        state = produce(state, 'SA-BUS', 1, AT);
+        state = produce(state, 'FG-LVMDP', 1, AT);
         const levels = stockLevels(state.moves);
 
-        expect(levels['FG-DESK']).toBe(3);
-        expect(levels['SA-TOP']).toBe(1);
-        expect(levels['SA-FRAME']).toBe(0);
-        expect(levels['RM-PLY']).toBe(4);
+        expect(levels['FG-LVMDP']).toBe(2);
+        expect(levels['SA-BUS']).toBe(0);
+        expect(levels['SA-ENCL']).toBe(0);
+        expect(levels['RM-CU']).toBe(2);
+        expect(levels['RM-MCCB']).toBe(8);
         expect(state.workOrders).toHaveLength(2);
     });
 
     it('flags items at or below their reorder point', () => {
         const state = seedErp();
 
-        expect(belowReorder(state.items, stockLevels(state.moves)).map((i) => i.sku)).toContain('RM-PLY');
+        expect(belowReorder(state.items, stockLevels(state.moves)).map((i) => i.sku)).toContain('RM-CU');
     });
 });

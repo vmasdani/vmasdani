@@ -22,7 +22,7 @@ infographic:
 
 The demos represent the areas I've spent the most time on:
 
-- **[Mini ERP](/portfolio/erp):** items, multi-level bills of materials, purchase orders with an approval chain that grows with the amount, goods receipt, work orders and a stock ledger.
+- **[EPC ERP](/portfolio/erp):** jobs for a panel maker that flow through department templates (PPC, engineering, procurement, fabrication, assembly and wiring, QC and FAT, installation, closing) with weighted steps and a person in charge for each. A job × department progress matrix with deadlines, a Gantt timeline, a user directory shaped like an auth server's user API, and the supply chain behind it: bills of materials, purchase orders with an approval chain that grows with the amount, goods receipt, work orders and a stock ledger.
 - **[Construction PPIC](/portfolio/construction):** a contractor's tender pipeline, contract value with PPN and final PPh, budget plan vs realization, and progress billing terms that unlock with physical progress.
 - **[Smart house IoT](/portfolio/iot):** simulated sensors publishing to an MQTT-style topic bus, a garden valve with schedule, auto mode and manual override, alert rules and live charts.
 - **[Practical POS](/portfolio/pos):** the counter of a small shop: cart, discount, PPN, quick cash tenders and change, shift close with cash count, and a printable 58 mm receipt. It keeps working offline.

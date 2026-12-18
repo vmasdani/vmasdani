@@ -87,6 +87,10 @@ describe('simulation', () => {
 
         expect(a).toEqual(b);
         expect(a.readings.moisture).toBeGreaterThanOrEqual(5);
+        // The per-circuit split adds up to today's energy (each circuit rounds separately).
+        const split = Object.values(a.circuitsWh).reduce((n, wh) => n + wh, 0);
+        expect(Math.abs(split - a.energyWh)).toBeLessThanOrEqual(300 * 4);
+        expect(a.circuitsWh.lighting + a.circuitsWh.base).toBeGreaterThan(0);
         expect(a.readings.temperature).toBeLessThanOrEqual(40);
     });
 

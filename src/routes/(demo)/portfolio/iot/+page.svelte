@@ -1,13 +1,20 @@
 <script lang="ts">
+    import DonutChart from '#lib/components/donut-chart.svelte';
     import Sparkline from '#lib/components/sparkline.svelte';
     import StatCard from '#lib/components/stat-card.svelte';
-    import { Card, CardContent } from '#lib/components/ui/card/index.ts';
+    import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#lib/components/ui/card/index.ts';
+    import { CIRCUIT_LABELS, type Circuit } from '#lib/portfolio/iot.ts';
     import { iot, metricInfo, metrics } from '#lib/portfolio/iot-store.svelte.ts';
     import { cn } from '#lib/utils.ts';
     import { BellIcon, DropIcon, LightningIcon, ThermometerIcon, WavesIcon } from 'phosphor-svelte';
 
     const icons = { temperature: ThermometerIcon, humidity: WavesIcon, moisture: DropIcon, power: LightningIcon };
     const breached = $derived(iot.breached);
+
+    const circuits = $derived(
+        (Object.keys(CIRCUIT_LABELS) as Circuit[]).map((circuit) => ({ label: CIRCUIT_LABELS[circuit], value: iot.sim.circuitsWh?.[circuit] ?? 0 })),
+    );
+    const kwh = (wh: number) => `${(wh / 1000).toFixed(2)} kWh`;
 </script>
 
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -36,3 +43,15 @@
         </Card>
     {/each}
 </div>
+
+<Card>
+    <CardHeader>
+        <CardTitle>Energy by circuit, today</CardTitle>
+        <CardDescription>
+            Split from the sub-meters on <span class="font-mono">house/energy/#</span>; resets at midnight (simulated time).
+        </CardDescription>
+    </CardHeader>
+    <CardContent>
+        <DonutChart entries={circuits} format={kwh} centerLabel="Today" ariaLabel="Energy used today by circuit" />
+    </CardContent>
+</Card>

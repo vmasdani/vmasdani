@@ -1,60 +1,108 @@
 <script lang="ts">
+    import DonutChart from '#lib/components/donut-chart.svelte';
     import StatCard from '#lib/components/stat-card.svelte';
     import { Badge } from '#lib/components/ui/badge/index.ts';
     import { Button } from '#lib/components/ui/button/index.ts';
     import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '#lib/components/ui/card/index.ts';
-    import { belowReorder, inventoryValue, poTotal, stockLevels } from '#lib/portfolio/erp.ts';
+    import { currentStage, DEPT_TEMPLATES, jobProgress, lateDepartments } from '#lib/portfolio/epc.ts';
+    import { epc, todayIso } from '#lib/portfolio/epc-store.svelte.ts';
+    import { belowReorder, poTotal, stockLevels } from '#lib/portfolio/erp.ts';
     import { erp } from '#lib/portfolio/erp-store.svelte.ts';
     import { formatRupiah } from '#lib/portfolio/money.ts';
     import { ArrowRightIcon } from 'phosphor-svelte';
 
-    const levels = $derived(stockLevels(erp.data.moves));
-    const low = $derived(belowReorder(erp.data.items, levels));
-    const pending = $derived(erp.data.orders.filter((po) => po.status === 'submitted'));
-    const openValue = $derived(
-        erp.data.orders.filter((po) => po.status === 'approved' || po.status === 'submitted').reduce((n, po) => n + poTotal(po), 0),
+    const today = todayIso();
+    const open = $derived(epc.data.jobs.filter((job) => !job.closed));
+    const late = $derived(
+        open.flatMap((job) => lateDepartments(job, today).map((deptId) => ({ job, dept: DEPT_TEMPLATES.find((d) => d.id === deptId)! }))),
     );
+    const avg = $derived(open.length === 0 ? 0 : open.reduce((n, job) => n + jobProgress(job), 0) / open.length);
+    const dueSoon = $derived(open.filter((job) => job.deadline <= new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)));
+
+    // Group stages so the pie stays readable.
+    const STAGE_GROUP: Record<string, string> = {
+        PPC: 'Engineering',
+        Engineering: 'Engineering',
+        Procurement: 'Procurement',
+        Fabrication: 'Production',
+        'Assembly & Wiring': 'Production',
+        'QC / QA': 'QC & FAT',
+        Installation: 'Site & closing',
+        Closing: 'Site & closing',
+        Done: 'Done',
+    };
+    const byStage = $derived(
+        ['Engineering', 'Procurement', 'Production', 'QC & FAT', 'Site & closing', 'Done'].map((label) => ({
+            label,
+            value: epc.data.jobs.filter((job) => STAGE_GROUP[currentStage(job)] === label).length,
+        })),
+    );
+    const levels = $derived(stockLevels(erp.data.moves));
+    const lowStock = $derived(belowReorder(erp.data.items, levels));
+    const pendingPo = $derived(erp.data.orders.filter((po) => po.status === 'submitted'));
 </script>
 
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    <StatCard label="Inventory value" value={formatRupiah(inventoryValue(erp.data.items, levels))} tone="primary" />
-    <StatCard label="Items at reorder point" value={String(low.length)} tone={low.length > 0 ? 'bad' : 'good'} />
-    <StatCard label="POs awaiting approval" value={String(pending.length)} />
-    <StatCard label="Open PO value" value={formatRupiah(openValue)} />
+    <StatCard label="Open jobs" value={String(open.length)} hint="{epc.data.jobs.length - open.length} closed" />
+    <StatCard label="Average progress" value="{Math.round(avg * 100)}%" tone="primary" />
+    <StatCard label="Late department deadlines" value={String(late.length)} tone={late.length > 0 ? 'bad' : 'good'} />
+    <StatCard label="Deliveries in 30 days" value={String(dueSoon.length)} />
 </div>
 
 <div class="grid gap-4 lg:grid-cols-2">
     <Card>
         <CardHeader>
-            <CardTitle>Reorder alerts</CardTitle>
-            <CardDescription>On hand at or below the reorder point.</CardDescription>
+            <CardTitle>Jobs by stage</CardTitle>
+            <CardDescription>Stage = first department not yet complete.</CardDescription>
         </CardHeader>
-        <CardContent class="space-y-2">
-            {#each low as item (item.sku)}
-                <div class="flex items-center justify-between gap-2">
-                    <span>{item.name}</span>
-                    <Badge variant="destructive">{levels[item.sku] ?? 0} / {item.reorderPoint} {item.unit}</Badge>
-                </div>
-            {:else}
-                <p class="text-muted-foreground">All stock above reorder points.</p>
-            {/each}
-            <Button href="/portfolio/erp/purchasing" variant="outline" size="sm" class="mt-2">Create a purchase order <ArrowRightIcon /></Button>
+        <CardContent>
+            <DonutChart entries={byStage} centerLabel="Jobs" ariaLabel="Jobs by stage" />
         </CardContent>
     </Card>
 
     <Card>
         <CardHeader>
-            <CardTitle>Approval chain</CardTitle>
-            <CardDescription>Bigger purchase orders climb further.</CardDescription>
+            <CardTitle>Late departments</CardTitle>
+            <CardDescription>Past their deadline and not finished.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-2">
-            <p>Up to {formatRupiah(5_000_000)}: <strong>Supervisor</strong></p>
-            <p>Up to {formatRupiah(25_000_000)}: <strong>Supervisor → Finance</strong></p>
-            <p>Above: <strong>Supervisor → Finance → Director</strong></p>
-            <p class="text-xs text-muted-foreground">You play every role in this demo.</p>
-            {#if pending.length > 0}
-                <Button href="/portfolio/erp/purchasing" size="sm" class="mt-2">Review {pending.length} pending <ArrowRightIcon /></Button>
-            {/if}
+            {#each late as { job, dept } (job.id + dept.id)}
+                <a
+                    href="/portfolio/erp/jobs"
+                    onclick={() => (epc.data.selectedJobId = job.id)}
+                    class="flex items-center justify-between gap-2 rounded-xl border p-2.5 hover:border-primary"
+                >
+                    <span class="min-w-0">
+                        <span class="block truncate font-medium">{job.code} · {job.name}</span>
+                        <span class="text-xs text-muted-foreground">{dept.name} was due {job.deptDeadlines[dept.id]}</span>
+                    </span>
+                    <Badge variant="destructive">late</Badge>
+                </a>
+            {:else}
+                <p class="text-muted-foreground">Nothing late. 🎉</p>
+            {/each}
+            <Button href="/portfolio/erp/progress" variant="outline" size="sm" class="mt-1">Department progress <ArrowRightIcon /></Button>
         </CardContent>
     </Card>
 </div>
+
+<Card>
+    <CardHeader>
+        <CardTitle>Supply chain</CardTitle>
+        <CardDescription>Purchasing and stock for the panels.</CardDescription>
+    </CardHeader>
+    <CardContent class="grid gap-3 sm:grid-cols-3">
+        <a href="/portfolio/erp/purchasing" class="rounded-xl border p-3 hover:border-primary">
+            <p class="text-xs text-muted-foreground">POs awaiting approval</p>
+            <p class="text-lg font-semibold">{pendingPo.length} · {formatRupiah(pendingPo.reduce((n, po) => n + poTotal(po), 0))}</p>
+        </a>
+        <a href="/portfolio/erp/inventory" class="rounded-xl border p-3 hover:border-primary">
+            <p class="text-xs text-muted-foreground">Items at reorder point</p>
+            <p class="text-lg font-semibold {lowStock.length > 0 ? 'text-destructive' : ''}">{lowStock.length}</p>
+        </a>
+        <a href="/portfolio/erp/production" class="rounded-xl border p-3 hover:border-primary">
+            <p class="text-xs text-muted-foreground">Work orders</p>
+            <p class="text-lg font-semibold">{erp.data.workOrders.length}</p>
+        </a>
+    </CardContent>
+</Card>

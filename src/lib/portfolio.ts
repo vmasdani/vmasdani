@@ -5,10 +5,12 @@ import {
     BuildingsIcon,
     CalculatorIcon,
     CashRegisterIcon,
+    ChartBarHorizontalIcon,
     ChartBarIcon,
     ChartLineIcon,
     ChartPieSliceIcon,
     CircuitryIcon,
+    ClipboardTextIcon,
     ClockIcon,
     CreditCardIcon,
     DropIcon,
@@ -21,8 +23,10 @@ import {
     QrCodeIcon,
     ReceiptIcon,
     ShoppingCartIcon,
+    SquaresFourIcon,
     StorefrontIcon,
     TerminalIcon,
+    UsersThreeIcon,
 } from 'phosphor-svelte';
 
 /**
@@ -38,6 +42,8 @@ export interface DemoSection {
     slug: string;
     title: string;
     icon: Icon;
+    /** Sidebar group label; sections without one go under "Menu". */
+    group?: string;
 }
 
 export interface PortfolioDemo {
@@ -56,18 +62,22 @@ export interface PortfolioDemo {
 export const portfolioDemos: PortfolioDemo[] = [
     {
         slug: 'erp',
-        title: 'Mini ERP',
-        tagline: 'Inventory, BOM, purchasing with approvals, production.',
+        title: 'EPC ERP',
+        tagline: 'Jobs, department progress, Gantt timeline, people and purchasing.',
         description:
-            'Items, multi-level bills of materials, purchase orders that climb an approval chain by amount, goods receipt, work orders and a signed stock ledger. Runs entirely in your browser with fake data.',
+            'ERP for an engineering, procurement and construction panel maker: jobs flow through department templates (PPC, engineering, procurement, fabrication, assembly, QC, installation) with weighted steps, deadlines, a department progress matrix, a Gantt timeline, a user directory, and purchasing with approvals and stock. Runs entirely in your browser with fake data.',
         icon: FactoryIcon,
         accent: 'blue',
         sections: [
-            { slug: '', title: 'Overview', icon: ChartPieSliceIcon },
-            { slug: 'inventory', title: 'Inventory', icon: PackageIcon },
-            { slug: 'purchasing', title: 'Purchasing', icon: ShoppingCartIcon },
-            { slug: 'production', title: 'Production', icon: GearSixIcon },
-            { slug: 'ledger', title: 'Stock ledger', icon: ListBulletsIcon },
+            { slug: '', title: 'Overview', icon: ChartPieSliceIcon, group: 'Projects' },
+            { slug: 'jobs', title: 'Jobs', icon: ClipboardTextIcon, group: 'Projects' },
+            { slug: 'progress', title: 'Dept progress', icon: SquaresFourIcon, group: 'Projects' },
+            { slug: 'timeline', title: 'Timeline', icon: ChartBarHorizontalIcon, group: 'Projects' },
+            { slug: 'users', title: 'Users', icon: UsersThreeIcon, group: 'Organization' },
+            { slug: 'purchasing', title: 'Purchasing', icon: ShoppingCartIcon, group: 'Supply chain' },
+            { slug: 'inventory', title: 'Inventory', icon: PackageIcon, group: 'Supply chain' },
+            { slug: 'production', title: 'Production', icon: GearSixIcon, group: 'Supply chain' },
+            { slug: 'ledger', title: 'Stock ledger', icon: ListBulletsIcon, group: 'Supply chain' },
         ],
     },
     {
@@ -169,7 +179,7 @@ export const portfolioProjects: PortfolioProject[] = [
         title: 'Manufacturing ERP suite',
         category: 'ERP',
         summary:
-            'Production planning, meetings, CRM and a shared auth server behind one API gateway, plus an AI rescheduling board for machines and operators.',
+            'Production planning and control for an EPC panel maker: jobs, department templates with weighted steps, department progress and deadlines, timelines, plus meetings, CRM and a shared auth server with a user API behind one API gateway, and an AI rescheduling board for machines and operators.',
         stack: ['Microservices', 'API gateway', 'Docker', 'PostgreSQL'],
         repos: [],
         nda: true,
