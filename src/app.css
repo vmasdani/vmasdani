@@ -314,6 +314,9 @@ html[data-theme='app'] body {
         [data-slot='sidebar-menu-button'],
         [data-slot='select-item'],
         [data-slot='dropdown-menu-item'],
+        [data-slot='dropdown-menu-checkbox-item'],
+        [data-slot='command-item'],
+        [data-slot='command-input-wrapper'],
         [data-slot='tooltip-content'],
         [data-slot='skeleton']
     ) {
@@ -325,6 +328,8 @@ html[data-theme='app'] body {
         [data-slot='card'],
         [data-slot='select-content'],
         [data-slot='dropdown-menu-content'],
+        [data-slot='command-dialog'],
+        [data-slot='data-table'],
         [data-slot='sidebar-inner'],
         [data-slot='sidebar-inset']
     ) {
@@ -365,6 +370,33 @@ html[data-theme='app'] body {
         width: 58mm;
         color: #000;
         background: #fff;
+    }
+}
+
+/* Project summary sheet from the construction register: print only the sheet. */
+@media print {
+    body:has(.print-sheet) * {
+        visibility: hidden;
+    }
+
+    body:has(.print-sheet) .print-sheet,
+    body:has(.print-sheet) .print-sheet * {
+        visibility: visible;
+    }
+
+    body:has(.print-sheet) .print-sheet {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        max-width: none;
+        overflow: visible;
+        color: #000;
+        background: #fff;
+        box-shadow: none;
+    }
+
+    body:has(.print-sheet) .print-sheet .no-print {
+        display: none;
     }
 }
 

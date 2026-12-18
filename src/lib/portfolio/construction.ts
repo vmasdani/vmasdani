@@ -1,4 +1,6 @@
+import { dayNumber, fromDayNumber } from '#lib/portfolio/charts.ts';
 import { percentOf } from '#lib/portfolio/money.ts';
+import { mulberry32, pick, randomInt } from '#lib/portfolio/random.ts';
 
 /**
  * Construction project control (PPIC): tender pipeline, contract value with
@@ -7,7 +9,22 @@ import { percentOf } from '#lib/portfolio/money.ts';
  */
 
 export type TenderStatus = 'prospect' | 'bidding' | 'won' | 'lost';
-export type ProgressStatus = 'not-started' | 'in-progress' | 'handover' | 'done';
+/** Project lifecycle stage, 0 (prospect) to 7 (maintenance period complete). */
+export type Stage = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export const STAGE_LABELS: Record<Stage, string> = {
+    0: 'Prospect',
+    1: 'Survey & estimate',
+    2: 'Quotation / tender',
+    3: 'Contract signed',
+    4: 'Execution',
+    5: 'Completion',
+    6: 'Maintenance',
+    7: 'Maintenance complete',
+};
+
+export const WORK_TYPES = ['Fabrication', 'Renovation', 'Repair', 'New build', 'Relocation & renovation', 'Civil works', 'Planning'] as const;
+export type WorkType = (typeof WORK_TYPES)[number];
 export type CooperationType = 'own' | 'joint';
 export type BudgetCategory = 'Material' | 'Labor' | 'Equipment' | 'Subcontract' | 'Overhead';
 
@@ -33,9 +50,16 @@ export interface Project {
     id: string;
     name: string;
     client: string;
+    /** Region or client area (e.g. a bank's regional office number). */
     region: string;
+    /** Marketing person in charge, if any. */
+    marketing: string | null;
+    workType: WorkType | null;
+    year: number;
     tender: TenderStatus;
-    progress: ProgressStatus;
+    stage: Stage;
+    /** Contract (SPK) date, once signed. */
+    spkDate: string | null;
     /** Physical progress, 0..100. */
     physical: number;
     /** Contract value as signed. */
@@ -159,9 +183,66 @@ export function cashPosition(project: Project): { received: number; receivable: 
     return { received, receivable, outstanding, spent, net: received - spent };
 }
 
+/** Stage after a change of physical progress: work starts execution, full progress means completion. */
+export function stageForProgress(project: Pick<Project, 'stage' | 'physical' | 'tender'>): Stage {
+    if (project.tender !== 'won') {
+        return project.stage > 2 ? 2 : project.stage;
+    }
+
+    if (project.physical >= 100) {
+        return project.stage < 5 ? 5 : project.stage;
+    }
+
+    if (project.physical > 0) {
+        return 4;
+    }
+
+    return project.stage > 3 ? 3 : project.stage;
+}
+
+/** Planned duration in days (deadline minus start). */
+export function durationDays(project: Pick<Project, 'startDate' | 'deadline'>): number {
+    return dayNumber(project.deadline) - dayNumber(project.startDate);
+}
+
+export type DueStatus = { kind: 'done' } | { kind: 'late'; days: number } | { kind: 'due'; days: number };
+
+/** Lateness against the planned end: completed work (stage 5+) and lost tenders are never late. */
+export function dueStatus(project: Pick<Project, 'stage' | 'deadline' | 'tender'>, today: string): DueStatus {
+    if (project.stage >= 5 || project.tender === 'lost') {
+        return { kind: 'done' };
+    }
+
+    const days = dayNumber(project.deadline) - dayNumber(today);
+
+    return days < 0 ? { kind: 'late', days: -days } : { kind: 'due', days };
+}
+
+export const TENDER_LABELS: Record<TenderStatus, string> = { prospect: 'Prospect', bidding: 'Bidding', won: 'Won', lost: 'Lost' };
+
+/** Short due text for tables: "late 12d", "due 3d", "due today" or "done". */
+export function dueLabel(due: DueStatus): string {
+    if (due.kind === 'done') {
+        return 'done';
+    }
+
+    return due.kind === 'late' ? `late ${due.days}d` : due.days === 0 ? 'due today' : `due ${due.days}d`;
+}
+
+export type PaymentStatus = 'paid' | 'outstanding' | null;
+
+/** Paid once every billing term is paid; null before a contract exists. */
+export function paymentStatus(project: Pick<Project, 'tender' | 'terms'>): PaymentStatus {
+    if (project.tender !== 'won') {
+        return null;
+    }
+
+    return project.terms.length > 0 && project.terms.every((term) => term.paid) ? 'paid' : 'outstanding';
+}
+
 /** Schedule health from elapsed time vs physical progress. */
 export function scheduleHealth(project: Project, today: string): 'on-track' | 'behind' | 'late' | 'done' {
-    if (project.progress === 'done' || project.physical >= 100) {
+    if (project.stage >= 5 || project.physical >= 100) {
         return 'done';
     }
 
@@ -233,8 +314,12 @@ export function seedProjects(): Project[] {
             name: 'Warehouse extension, 1.200 m²',
             client: 'PT Logistik Contoh',
             region: 'Cikarang',
+            marketing: 'Rina',
+            workType: 'New build',
+            year: 2026,
+            stage: 4,
+            spkDate: '2026-07-20',
             tender: 'won',
-            progress: 'in-progress',
             physical: 62,
             contractValue: 4_662_000_000,
             includesPpn: true,
@@ -258,8 +343,12 @@ export function seedProjects(): Project[] {
             name: 'Clinic renovation, 3 floors',
             client: 'Yayasan Sehat Fiktif',
             region: 'Depok',
+            marketing: 'Dimas',
+            workType: 'Renovation',
+            year: 2026,
+            stage: 6,
+            spkDate: '2026-02-20',
             tender: 'won',
-            progress: 'handover',
             physical: 100,
             contractValue: 1_850_000_000,
             includesPpn: false,
@@ -282,8 +371,12 @@ export function seedProjects(): Project[] {
             name: 'Village road paving, 2,4 km',
             client: 'Dinas PU Contoh',
             region: 'Bogor',
+            marketing: null,
+            workType: 'Civil works',
+            year: 2026,
+            stage: 4,
+            spkDate: '2026-09-01',
             tender: 'won',
-            progress: 'in-progress',
             physical: 18,
             contractValue: 2_997_000_000,
             includesPpn: true,
@@ -305,8 +398,12 @@ export function seedProjects(): Project[] {
             name: 'School building, 8 classrooms',
             client: 'Pemkab Sampel',
             region: 'Karawang',
+            marketing: 'Fajar',
+            workType: 'New build',
+            year: 2027,
+            stage: 2,
+            spkDate: null,
             tender: 'bidding',
-            progress: 'not-started',
             physical: 0,
             contractValue: 5_400_000_000,
             includesPpn: true,
@@ -324,8 +421,12 @@ export function seedProjects(): Project[] {
             name: 'Factory fence & guard post',
             client: 'PT Pabrik Imajiner',
             region: 'Purwakarta',
+            marketing: 'Sari',
+            workType: 'Fabrication',
+            year: 2027,
+            stage: 0,
+            spkDate: null,
             tender: 'prospect',
-            progress: 'not-started',
             physical: 0,
             contractValue: 780_000_000,
             includesPpn: false,
@@ -343,8 +444,12 @@ export function seedProjects(): Project[] {
             name: 'Mall façade refresh',
             client: 'PT Ritel Fiktif',
             region: 'Bekasi',
+            marketing: 'Rina',
+            workType: 'Renovation',
+            year: 2026,
+            stage: 2,
+            spkDate: null,
             tender: 'lost',
-            progress: 'not-started',
             physical: 0,
             contractValue: 3_100_000_000,
             includesPpn: true,
@@ -358,4 +463,309 @@ export function seedProjects(): Project[] {
             terms: standardTerms(0),
         },
     ];
+}
+
+// ---- Generated register ---------------------------------------------------------
+
+const CITIES = [
+    'Serpong',
+    'Kemang',
+    'Tebet',
+    'Menteng',
+    'Bogor',
+    'Depok',
+    'Bekasi',
+    'Tangerang',
+    'Cibubur',
+    'Padang',
+    'Bukittinggi',
+    'Manado',
+    'Bandung',
+    'Cirebon',
+    'Semarang',
+    'Surabaya',
+    'Medan',
+    'Makassar',
+    'Denpasar',
+    'Balikpapan',
+];
+const PROVINCES: Record<string, string> = {
+    Serpong: 'Banten',
+    Tangerang: 'Banten',
+    Kemang: 'Jakarta',
+    Tebet: 'Jakarta',
+    Menteng: 'Jakarta',
+    Cibubur: 'Jakarta',
+    Bogor: 'West Java',
+    Depok: 'West Java',
+    Bekasi: 'West Java',
+    Bandung: 'West Java',
+    Cirebon: 'West Java',
+    Padang: 'West Sumatra',
+    Bukittinggi: 'West Sumatra',
+    Manado: 'North Sulawesi',
+    Semarang: 'Central Java',
+    Surabaya: 'East Java',
+    Medan: 'North Sumatra',
+    Makassar: 'South Sulawesi',
+    Denpasar: 'Bali',
+    Balikpapan: 'East Kalimantan',
+};
+const BANK_AREA: Record<string, string> = {
+    Padang: 'Area 02',
+    Bukittinggi: 'Area 02',
+    Manado: 'Area 11',
+    Medan: 'Area 01',
+    Makassar: 'Area 07',
+    Denpasar: 'Area 08',
+};
+const MARKETING = ['Rina', 'Dimas', 'Fajar', 'Sari', 'Yoga', null, null] as const;
+const CORPORATE = [
+    'PT Karya Fiktif (Persero)',
+    'PT Energi Sampel (Persero)',
+    'PT Logistik Contoh',
+    'Universitas Contoh',
+    'Kementerian Fiktif',
+    'PT Properti Imajiner',
+    'Yayasan Sehat Fiktif',
+    'Private owner',
+];
+
+interface Template {
+    type: WorkType;
+    /** {n} number, {city} city name. */
+    names: string[];
+    /** Contract value range, rupiah. */
+    min: number;
+    max: number;
+    /** Bank-branch work for the recurring bank client, or corporate work. */
+    bank: boolean;
+}
+
+const TEMPLATES: Template[] = [
+    {
+        type: 'Fabrication',
+        names: ['ATM booth x{n}, {city} branch', 'Office desks x{n}, {city} branch', 'Showcase & exhibition booth, {city}'],
+        min: 7_500_000,
+        max: 350_000_000,
+        bank: true,
+    },
+    {
+        type: 'Fabrication',
+        names: ['Fence & guard post, {city}', 'Project hoarding & site fence, {city}'],
+        min: 150_000_000,
+        max: 3_600_000_000,
+        bank: false,
+    },
+    {
+        type: 'Renovation',
+        names: [
+            'Branch office renovation, {city}',
+            'Toilet & pantry renovation, {city} branch',
+            'Official residence renovation, {city}',
+            'Money changer kiosk, {city} airport',
+        ],
+        min: 30_000_000,
+        max: 1_950_000_000,
+        bank: true,
+    },
+    {
+        type: 'Renovation',
+        names: ['Campus painting works, {city}', 'Lobby & façade refresh, {city}'],
+        min: 250_000_000,
+        max: 1_700_000_000,
+        bank: false,
+    },
+    {
+        type: 'Repair',
+        names: [
+            'Leak & ceiling repair, {city} branch',
+            'Façade cleaning, {city}',
+            'ATM frame repair, {city} branch',
+            'Fascia replacement, {city} branch',
+        ],
+        min: 4_000_000,
+        max: 60_000_000,
+        bank: true,
+    },
+    {
+        type: 'New build',
+        names: ['Boarding house, {n} floors, {city}', 'Warehouse {n}00 m², {city}'],
+        min: 450_000_000,
+        max: 4_800_000_000,
+        bank: false,
+    },
+    {
+        type: 'Relocation & renovation',
+        names: ['Sub-branch relocation, {city}', 'Branch relocation & renovation, {city}'],
+        min: 80_000_000,
+        max: 2_000_000_000,
+        bank: true,
+    },
+    {
+        type: 'Civil works',
+        names: ['Road asphalting, {city}', 'Groundwater irrigation network, {city}', 'Drainage channel, {city}'],
+        min: 300_000_000,
+        max: 2_400_000_000,
+        bank: false,
+    },
+    {
+        type: 'Planning',
+        names: ['Construction consulting, {city}', 'Heritage building documentation, {city}', 'Supervision services, {city}'],
+        min: 120_000_000,
+        max: 1_900_000_000,
+        bank: false,
+    },
+];
+
+const COST_SPLIT: Record<WorkType, [BudgetCategory, string, number][]> = {
+    Fabrication: [
+        ['Material', 'Steel, panels & finishing', 0.55],
+        ['Labor', 'Workshop & install crew', 0.3],
+        ['Overhead', 'Delivery & site supervision', 0.15],
+    ],
+    Renovation: [
+        ['Material', 'Finishing materials', 0.45],
+        ['Subcontract', 'MEP subcontractor', 0.25],
+        ['Labor', 'Site crew', 0.2],
+        ['Overhead', 'Supervision & permits', 0.1],
+    ],
+    Repair: [
+        ['Material', 'Repair materials', 0.5],
+        ['Labor', 'Repair crew', 0.5],
+    ],
+    'New build': [
+        ['Material', 'Structure, concrete & rebar', 0.5],
+        ['Labor', 'Site crew', 0.22],
+        ['Equipment', 'Crane & scaffolding rental', 0.13],
+        ['Overhead', 'Site office, permits, insurance', 0.15],
+    ],
+    'Relocation & renovation': [
+        ['Material', 'Finishing materials', 0.45],
+        ['Subcontract', 'MEP & IT relocation', 0.3],
+        ['Labor', 'Site crew', 0.25],
+    ],
+    'Civil works': [
+        ['Material', 'Asphalt, aggregate & pipes', 0.55],
+        ['Equipment', 'Heavy equipment', 0.25],
+        ['Labor', 'Field crew', 0.2],
+    ],
+    Planning: [
+        ['Labor', 'Engineers & experts', 0.75],
+        ['Overhead', 'Survey, travel & reports', 0.25],
+    ],
+};
+
+const roundTo = (value: number, step: number) => Math.max(step, Math.round(value / step) * step);
+const addDays = (date: string, days: number) => fromDayNumber(dayNumber(date) + days);
+
+/**
+ * A seeded register of invented projects shaped like a contractor's job
+ * list: many small bank-branch jobs, a few large corporate ones, spread over
+ * the past two years up to a couple of months ahead of `today`.
+ */
+export function generateProjects(today: string, count = 150, seed = 2026): Project[] {
+    const rng = mulberry32(seed);
+    const from = dayNumber(today) - 700;
+    const projects: Project[] = [];
+
+    for (let i = 0; i < count; i++) {
+        const tpl = pick(rng, TEMPLATES);
+        const city = pick(rng, CITIES);
+        const name = pick(rng, tpl.names)
+            .replace('{n}', String(randomInt(rng, 2, 20)))
+            .replace('{city}', city);
+        const value = roundTo(Math.exp(Math.log(tpl.min) + rng() * (Math.log(tpl.max) - Math.log(tpl.min))), 100_000);
+        const startDate = fromDayNumber(from + Math.floor(rng() * 790));
+        const duration =
+            tpl.type === 'Planning' ? randomInt(rng, 60, 240) : Math.min(300, Math.max(1, Math.round(value / 8_000_000) + randomInt(rng, 0, 20)));
+        const deadline = addDays(startDate, duration);
+        const started = startDate <= today;
+        const roll = rng();
+        let tender: TenderStatus;
+        let stage: Stage;
+        let physical = 0;
+
+        if (!started && roll < 0.65) {
+            tender = roll < 0.3 ? 'prospect' : 'bidding';
+            stage = tender === 'prospect' ? (rng() < 0.6 ? 0 : 1) : 2;
+        } else if (started && roll < 0.1) {
+            tender = 'lost';
+            stage = 2;
+        } else if (started && roll < 0.18) {
+            // Stale prospects that never moved, as in any real register.
+            tender = 'prospect';
+            stage = rng() < 0.7 ? 0 : 1;
+        } else if (started && roll < 0.24) {
+            tender = 'bidding';
+            stage = 2;
+        } else {
+            tender = 'won';
+            const elapsed = started ? Math.min(1, (dayNumber(today) - dayNumber(startDate) + 1) / (duration + 1)) : 0;
+            // Most jobs track the plan; some lag behind it and run late.
+            const lag = rng() < 0.25 ? 0.3 + rng() * 0.4 : rng() * 0.08;
+            physical = elapsed >= 1 && lag < 0.1 ? 100 : Math.max(0, Math.min(99, Math.round((elapsed - lag) * 100)));
+            const sinceEnd = dayNumber(today) - dayNumber(deadline);
+            stage = physical >= 100 ? (sinceEnd > 120 ? 7 : sinceEnd > 30 ? 6 : 5) : physical > 0 ? 4 : 3;
+        }
+
+        const ppnIncluded = rng() < 0.8;
+        const base = ppnIncluded ? Math.round((value * 100) / 111) : value;
+        const budgetRatio = 0.7 + rng() * 0.22;
+        const overrun = rng() < 0.2 ? 1.05 + rng() * 0.2 : 0.85 + rng() * 0.15;
+        const budget: BudgetItem[] =
+            tender === 'won' || tender === 'bidding' || rng() < 0.3
+                ? COST_SPLIT[tpl.type].map(([category, description, share], j) => {
+                      const projected = roundTo(base * budgetRatio * share, 50_000);
+
+                      const realized = tender === 'won' && physical > 0 ? roundTo((projected * physical * overrun) / 100, 50_000) : 0;
+
+                      return { id: `b${j + 1}`, category, description, projected, realized };
+                  })
+                : [];
+        const paidUpTo =
+            tender !== 'won'
+                ? 0
+                : stage === 7 && rng() < 0.75
+                  ? 4
+                  : physical >= 100 && rng() < 0.7
+                    ? 3
+                    : physical >= 50 && rng() < 0.85
+                      ? 2
+                      : stage >= 4
+                        ? 1
+                        : 0;
+        const joint = !tpl.bank && rng() < 0.35;
+
+        projects.push({
+            id: `c${String(i + 1).padStart(3, '0')}`,
+            name,
+            client: tpl.bank ? `Bank Nusa Contoh, ${city} branch` : pick(rng, CORPORATE),
+            region: tpl.bank ? (BANK_AREA[city] ?? 'Area 10') : PROVINCES[city],
+            marketing: pick(rng, MARKETING),
+            workType: tender === 'prospect' && rng() < 0.4 ? null : tpl.type,
+            year: Number(startDate.slice(0, 4)),
+            tender,
+            stage,
+            spkDate: tender === 'won' ? addDays(startDate, -randomInt(rng, 0, 14)) : null,
+            physical,
+            contractValue: value,
+            includesPpn: ppnIncluded,
+            ppnPercent: 11,
+            pphPercent: tpl.type === 'Planning' ? 3.5 : 2.65,
+            cooperation: joint ? 'joint' : 'own',
+            ourShare: joint ? pick(rng, [30, 40, 50, 60]) : 100,
+            startDate,
+            deadline,
+            budget,
+            terms: standardTerms(paidUpTo),
+        });
+    }
+
+    return projects;
+}
+
+/** The demo's data: the six detailed projects plus the generated register. */
+export function seedPortfolio(today: string): Project[] {
+    return [...seedProjects(), ...generateProjects(today)];
 }

@@ -7,7 +7,7 @@
     let { children } = $props();
 
     persisted(
-        'portfolio-payments',
+        'portfolio-payments-v2',
         () => payments.data,
         (value) => (payments.data = value),
     );

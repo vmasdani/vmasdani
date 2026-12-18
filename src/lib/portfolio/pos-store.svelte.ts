@@ -1,4 +1,4 @@
-import { checkout, demoProducts, type CartLine, type Discount, type Sale, type Shift, type Tender } from '#lib/portfolio/pos.ts';
+import { checkout, demoProducts, seedHistory, type CartLine, type Discount, type Sale, type Shift, type Tender } from '#lib/portfolio/pos.ts';
 
 export interface PosData {
     shift: Shift | null;
@@ -10,7 +10,11 @@ export interface PosData {
 
 export const STORE = { name: 'KEDAI DEMO', address: 'Jl. Contoh No. 1, Jakarta' };
 
-const empty = (): PosData => ({ shift: null, closedShifts: [], sales: [], seq: 0, cart: [] });
+const empty = (): PosData => {
+    const history = seedHistory(new Date());
+
+    return { shift: null, closedShifts: history.shifts, sales: history.sales, seq: history.seq, cart: [] };
+};
 
 /** POS state shared by the register, shift and sales pages; persisted by the layout. */
 class PosStore {
@@ -59,7 +63,7 @@ class PosStore {
             return;
         }
 
-        this.data.closedShifts = [{ ...this.data.shift, closedAt: new Date().toISOString(), countedCash }, ...this.data.closedShifts].slice(0, 10);
+        this.data.closedShifts = [{ ...this.data.shift, closedAt: new Date().toISOString(), countedCash }, ...this.data.closedShifts].slice(0, 30);
         this.data.shift = null;
     }
 

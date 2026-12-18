@@ -14,7 +14,7 @@ export interface PgData {
 }
 
 const fresh = (): PgData => {
-    const transactions = seedTransactions(new Date());
+    const transactions = seedTransactions(new Date(), 600);
 
     return { transactions, seq: transactions.length };
 };

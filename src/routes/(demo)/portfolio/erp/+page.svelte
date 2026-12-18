@@ -14,7 +14,9 @@
     const today = todayIso();
     const open = $derived(epc.data.jobs.filter((job) => !job.closed));
     const late = $derived(
-        open.flatMap((job) => lateDepartments(job, today).map((deptId) => ({ job, dept: DEPT_TEMPLATES.find((d) => d.id === deptId)! }))),
+        open
+            .flatMap((job) => lateDepartments(job, today).map((deptId) => ({ job, dept: DEPT_TEMPLATES.find((d) => d.id === deptId)! })))
+            .sort((a, b) => a.job.deptDeadlines[a.dept.id].localeCompare(b.job.deptDeadlines[b.dept.id])),
     );
     const avg = $derived(open.length === 0 ? 0 : open.reduce((n, job) => n + jobProgress(job), 0) / open.length);
     const dueSoon = $derived(open.filter((job) => job.deadline <= new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)));
@@ -63,10 +65,10 @@
     <Card>
         <CardHeader>
             <CardTitle>Late departments</CardTitle>
-            <CardDescription>Past their deadline and not finished.</CardDescription>
+            <CardDescription>Past their deadline and not finished, oldest first.</CardDescription>
         </CardHeader>
         <CardContent class="space-y-2">
-            {#each late as { job, dept } (job.id + dept.id)}
+            {#each late.slice(0, 5) as { job, dept } (job.id + dept.id)}
                 <a
                     href="/portfolio/erp/jobs"
                     onclick={() => (epc.data.selectedJobId = job.id)}
@@ -81,7 +83,10 @@
             {:else}
                 <p class="text-muted-foreground">Nothing late. 🎉</p>
             {/each}
-            <Button href="/portfolio/erp/progress" variant="outline" size="sm" class="mt-1">Department progress <ArrowRightIcon /></Button>
+            <Button href="/portfolio/erp/progress" variant="outline" size="sm" class="mt-1">
+                {late.length > 5 ? `${late.length - 5} more in department progress` : 'Department progress'}
+                <ArrowRightIcon />
+            </Button>
         </CardContent>
     </Card>
 </div>

@@ -10,7 +10,7 @@
     let online = $state(true);
 
     persisted(
-        'portfolio-pos',
+        'portfolio-pos-v2',
         () => pos.data,
         (value) => (pos.data = value),
     );

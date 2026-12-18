@@ -25,6 +25,7 @@ import {
     ShoppingCartIcon,
     SquaresFourIcon,
     StorefrontIcon,
+    TableIcon,
     TerminalIcon,
     UsersThreeIcon,
 } from 'phosphor-svelte';
@@ -85,15 +86,16 @@ export const portfolioDemos: PortfolioDemo[] = [
         title: 'Construction PPIC',
         tagline: 'Tender pipeline, contract tax, budget vs actual, billing terms.',
         description:
-            'Project control for a contractor: tender pipeline, contract value with PPN and final PPh, projected vs realized budget, progress billing terms and a portfolio recap. Runs entirely in your browser with fake data.',
+            'Project control for a contractor: a register of 150+ projects with search, filters and paging, tender pipeline, contract value with PPN and final PPh, projected vs realized budget, progress billing terms and a portfolio recap. Runs entirely in your browser with fake data.',
         icon: BuildingsIcon,
         accent: 'orange',
         sections: [
-            { slug: '', title: 'Dashboard', icon: ChartBarIcon },
-            { slug: 'pipeline', title: 'Tender pipeline', icon: KanbanIcon },
-            { slug: 'projects', title: 'Projects', icon: BuildingsIcon },
-            { slug: 'budget', title: 'Budget', icon: CalculatorIcon },
-            { slug: 'billing', title: 'Billing', icon: ReceiptIcon },
+            { slug: '', title: 'Dashboard', icon: ChartBarIcon, group: 'Overview' },
+            { slug: 'register', title: 'Project register', icon: TableIcon, group: 'Overview' },
+            { slug: 'pipeline', title: 'Tender pipeline', icon: KanbanIcon, group: 'Overview' },
+            { slug: 'projects', title: 'Project detail', icon: BuildingsIcon, group: 'Selected project' },
+            { slug: 'budget', title: 'Budget', icon: CalculatorIcon, group: 'Selected project' },
+            { slug: 'billing', title: 'Billing', icon: ReceiptIcon, group: 'Selected project' },
         ],
     },
     {

@@ -7,6 +7,7 @@ import {
     demoProducts,
     quickTenders,
     receiptText,
+    seedHistory,
     setQty,
     shiftSummary,
     type Shift,
@@ -92,5 +93,28 @@ describe('checkout and shift', () => {
 
         expect(() => checkout({ ...base, cart: [], shift })).toThrow(/empty/);
         expect(() => checkout({ ...base, cart: [{ productId: 'air', qty: 1 }], shift: { ...shift, closedAt: AT } })).toThrow(/shift/);
+    });
+});
+
+describe('history', () => {
+    it('seeds closed shifts with reconciled sales, newest first', () => {
+        const now = new Date('2026-12-18T10:00:00Z');
+        const { shifts, sales, seq } = seedHistory(now);
+
+        expect(shifts).toHaveLength(14);
+        expect(seq).toBe(sales.length);
+        expect(sales.length).toBeGreaterThan(14 * 25);
+        expect(sales[0].at > sales[sales.length - 1].at).toBe(true);
+        expect(new Set(sales.map((s) => s.id)).size).toBe(sales.length);
+        expect(new Set(sales.map((s) => s.tender))).toEqual(new Set(['cash', 'qr']));
+
+        for (const shift of shifts) {
+            const summary = shiftSummary(shift, sales);
+
+            expect(summary.count).toBeGreaterThan(0);
+            expect(Math.abs(summary.variance ?? 99_999)).toBeLessThanOrEqual(5_000);
+        }
+
+        expect(seedHistory(now).sales.map((s) => s.totals.total)).toEqual(sales.map((s) => s.totals.total));
     });
 });

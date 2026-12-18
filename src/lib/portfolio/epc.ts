@@ -1,4 +1,5 @@
 import { dayNumber, fromDayNumber } from '#lib/portfolio/charts.ts';
+import { mulberry32, pick, randomInt } from '#lib/portfolio/random.ts';
 
 /**
  * EPC (engineering, procurement, construction) job control for a panel
@@ -458,8 +459,84 @@ const PEOPLE: [string, string, string, string[], boolean?, boolean?][] = [
     ['Citra Kirana', 'sales', 'Account Manager', ['Sales'], true],
 ];
 
+const FIRST = [
+    'Arif',
+    'Bagus',
+    'Cahya',
+    'Dedi',
+    'Eka',
+    'Fitri',
+    'Galih',
+    'Hadi',
+    'Indra',
+    'Joni',
+    'Kurnia',
+    'Lina',
+    'Mega',
+    'Nanda',
+    'Oki',
+    'Prasetyo',
+    'Rahma',
+    'Slamet',
+    'Tri',
+    'Umar',
+    'Vina',
+    'Wawan',
+    'Yudi',
+    'Zaki',
+];
+const LAST = [
+    'Santoso',
+    'Wibowo',
+    'Kusuma',
+    'Pratama',
+    'Nugraha',
+    'Siregar',
+    'Lubis',
+    'Setiadi',
+    'Halim',
+    'Sembiring',
+    'Hasan',
+    'Rahayu',
+    'Gunadi',
+    'Firdaus',
+];
+const STAFF: [string, string, string[], boolean?][] = [
+    // department, job title, roles, isSubcon
+    ['fab', 'CNC Operator', ['Production Worker']],
+    ['fab', 'Welder', ['Production Worker']],
+    ['fab', 'Bending Operator', ['Production Worker']],
+    ['asm', 'Wireman', ['Production Worker']],
+    ['asm', 'Assembler', ['Production Worker']],
+    ['qc', 'QC Inspector', ['Staff']],
+    ['eng', 'Electrical Drafter', ['Engineer']],
+    ['proc', 'Purchasing Staff', ['Staff']],
+    ['wh', 'Storekeeper', ['Warehouse']],
+    ['inst', 'Field Technician', ['Project User'], true],
+    ['ppc', 'PPC Planner', ['PPC']],
+];
+
+/** More invented staff, so the directory and workloads look like a real plant. */
+function extraPeople(count: number, seed: number): [string, string, string, string[], boolean, boolean][] {
+    const rng = mulberry32(seed);
+    const used = new Set(PEOPLE.map(([name]) => name));
+    const people: [string, string, string, string[], boolean, boolean][] = [];
+
+    while (people.length < count) {
+        const name = `${pick(rng, FIRST)} ${pick(rng, LAST)}`;
+
+        if (!used.has(name)) {
+            used.add(name);
+            const [dept, title, roles, subcon = false] = pick(rng, STAFF);
+            people.push([name, dept, title, roles, false, subcon]);
+        }
+    }
+
+    return people;
+}
+
 export function seedUsers(): User[] {
-    const users: User[] = PEOPLE.map(([name, departmentId, jobTitle, roles, isHead = false, isSubcon = false], i) => {
+    const users: User[] = [...PEOPLE, ...extraPeople(48, 77)].map(([name, departmentId, jobTitle, roles, isHead = false, isSubcon = false], i) => {
         const username = name
             .toLowerCase()
             .replace(/[^a-z ]/g, '')
@@ -536,13 +613,76 @@ const SAMPLE_JOBS: {
     { name: 'Busduct tap-off boxes', customer: 'PT Mall Contoh', category: 'Distribution panel', panels: 4, priority: 'Low', startOffset: -110 },
 ];
 
+const JOB_KINDS: [string, string, number, number][] = [
+    // name, category, min panels, max panels
+    ['LVMDP {a}A', 'LV switchgear', 2, 8],
+    ['MVMDP 20kV, {n} cubicles', 'MV switchgear', 2, 6],
+    ['PLC control panel, {site}', 'Control panel', 1, 4],
+    ['Smart rack x{n}, {site}', 'Smart rack', 4, 16],
+    ['ATS-AMF genset panel, {site}', 'ATS / AMF', 1, 2],
+    ['SDP & lighting panels, {site}', 'Distribution panel', 3, 12],
+    ['Capacitor bank {k} kVAr', 'Power quality', 1, 3],
+    ['MCC panel, {site}', 'Control panel', 2, 6],
+];
+const SITES = [
+    'pump house',
+    'tower A',
+    'tower C',
+    'cold storage',
+    'data hall 2',
+    'WWTP',
+    'boiler room',
+    'loading bay',
+    'hospital wing',
+    'substation 3',
+];
+const CUSTOMERS = [
+    'PT Data Center Contoh',
+    'PT Telko Fiktif',
+    'PT Kawasan Industri Sampel',
+    'PDAM Imajiner',
+    'RS Sehat Contoh',
+    'PT Properti Fiktif',
+    'PT Pabrik Sampel',
+    'PT Mall Contoh',
+    'PT Semen Fiktif',
+    'PT Pangan Contoh',
+];
+const PRIORITIES: Priority[] = ['Low', 'Normal', 'Normal', 'Normal', 'High', 'Urgent'];
+
+/** Generated jobs spread over the last seven months, a few still ahead. */
+function generatedJobs(count: number, seed: number): typeof SAMPLE_JOBS {
+    const rng = mulberry32(seed);
+
+    return Array.from({ length: count }, () => {
+        const [pattern, category, min, max] = pick(rng, JOB_KINDS);
+        const panels = randomInt(rng, min, max);
+        const roll = rng();
+
+        return {
+            name: pattern
+                .replace('{a}', String(pick(rng, [800, 1250, 1600, 2000, 2500, 3200])))
+                .replace('{n}', String(panels))
+                .replace('{k}', String(pick(rng, [100, 200, 300, 400, 600])))
+                .replace('{site}', pick(rng, SITES)),
+            customer: pick(rng, CUSTOMERS),
+            category,
+            panels,
+            priority: pick(rng, PRIORITIES),
+            startOffset: randomInt(rng, -210, 20),
+            holdBack: roll < 0.25 ? randomInt(rng, 1, 3) : undefined,
+            ahead: roll > 0.85 ? randomInt(rng, 2, 5) : undefined,
+        };
+    });
+}
+
 /**
  * Invented jobs planned around `today`. Steps planned to end by today are
  * complete, except the last `holdBack` of them (their department slips past
  * its deadline: late), plus `ahead` days of work done early.
  */
 export function seedJobs(today: string, users: User[]): Job[] {
-    return SAMPLE_JOBS.map((sample, i) => {
+    return [...SAMPLE_JOBS, ...generatedJobs(28, 41)].map((sample, i) => {
         const start = fromDayNumber(dayNumber(today) + sample.startOffset);
         const year = start.slice(0, 4);
         let job = createJob([], users, { ...sample, start });

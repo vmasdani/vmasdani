@@ -49,7 +49,7 @@
 <Card>
     <CardHeader>
         <CardTitle>New purchase order</CardTitle>
-        <CardDescription>Total {formatRupiah(draftTotal)} · needs {requiredApprovals(draftTotal).join(' → ')}</CardDescription>
+        <CardDescription>Total {formatRupiah(draftTotal)} · needs {requiredApprovals(draftTotal).join(' › ')}</CardDescription>
     </CardHeader>
     <CardContent class="space-y-3">
         <div class="grid gap-2 sm:max-w-sm">

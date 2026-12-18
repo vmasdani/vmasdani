@@ -4,10 +4,12 @@
     import { Input } from '#lib/components/ui/input/index.ts';
     import { Select } from '#lib/components/ui/select/index.ts';
     import { seedProjects, type TenderStatus } from '#lib/portfolio/construction.ts';
-    import { construction } from '#lib/portfolio/construction-store.svelte.ts';
+    import { construction, todayIso } from '#lib/portfolio/construction-store.svelte.ts';
     import { formatRupiahShort } from '#lib/portfolio/money.ts';
     import { PlusIcon } from 'phosphor-svelte';
 
+    /** Newest cards per column; the register has the rest. */
+    const CAP = 6;
     const columns: { value: TenderStatus; label: string }[] = [
         { value: 'prospect', label: 'Prospect' },
         { value: 'bidding', label: 'Bidding' },
@@ -24,14 +26,17 @@
             return;
         }
 
-        const id = crypto.randomUUID();
-        construction.data.projects.push({
+        const next = Math.max(0, ...construction.data.projects.map((p) => Number(p.id.replace(/\D/g, '')) || 0)) + 1;
+        const id = `c${String(next).padStart(3, '0')}`;
+        construction.data.projects.unshift({
             ...seedProjects()[4],
             id,
+            year: Number(todayIso().slice(0, 4)),
+            stage: 0,
             name: name.trim(),
             client: client.trim() || 'New client',
             contractValue: value,
-            startDate: new Date().toISOString().slice(0, 10),
+            startDate: todayIso(),
             budget: [],
         });
         name = '';
@@ -41,12 +46,13 @@
 
 <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
     {#each columns as column (column.value)}
-        {@const items = construction.data.projects.filter((p) => p.tender === column.value)}
+        {@const all = construction.data.projects.filter((p) => p.tender === column.value).sort((a, b) => b.startDate.localeCompare(a.startDate))}
+        {@const items = all.slice(0, CAP)}
         <div class="space-y-2 rounded-2xl bg-muted/40 p-3">
             <div class="flex items-center justify-between px-1">
                 <p class="font-semibold">{column.label}</p>
                 <span class="text-xs text-muted-foreground">
-                    {items.length} · {formatRupiahShort(items.reduce((n, p) => n + p.contractValue, 0))}
+                    {all.length} · {formatRupiahShort(all.reduce((n, p) => n + p.contractValue, 0))}
                 </span>
             </div>
             {#each items as p (p.id)}
@@ -68,6 +74,14 @@
             {:else}
                 <p class="px-1 py-4 text-center text-xs text-muted-foreground">Empty</p>
             {/each}
+            {#if all.length > CAP}
+                <a
+                    href="/portfolio/construction/register"
+                    class="block rounded-xl border border-dashed px-3 py-2 text-center text-xs text-muted-foreground hover:border-primary hover:text-primary"
+                >
+                    +{all.length - CAP} older in the project register
+                </a>
+            {/if}
         </div>
     {/each}
 </div>

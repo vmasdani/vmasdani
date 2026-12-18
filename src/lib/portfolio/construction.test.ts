@@ -3,9 +3,16 @@ import {
     budgetByCategory,
     cashPosition,
     contractBreakdown,
+    dueLabel,
+    dueStatus,
+    durationDays,
+    generateProjects,
+    paymentStatus,
     recap,
     scheduleHealth,
+    seedPortfolio,
     seedProjects,
+    stageForProgress,
     validateTerms,
 } from '#lib/portfolio/construction.ts';
 import { describe, expect, it } from 'vitest';
@@ -79,5 +86,43 @@ describe('portfolio', () => {
         expect(r.winRate).toBe(0.75);
         expect(r.pipelineValue).toBe(5_400_000_000 + 780_000_000);
         expect(r.receivable).toBeGreaterThan(0);
+    });
+});
+
+describe('register', () => {
+    const TODAY = '2026-12-18';
+    const register = generateProjects(TODAY);
+
+    it('generates a varied, deterministic register', () => {
+        expect(register).toHaveLength(150);
+        expect(generateProjects(TODAY)).toEqual(register);
+        expect(new Set(register.map((p) => p.id)).size).toBe(150);
+        expect(new Set(register.map((p) => p.tender))).toEqual(new Set(['prospect', 'bidding', 'won', 'lost']));
+        expect(new Set(register.map((p) => p.stage)).size).toBe(8);
+        expect(register.some((p) => paymentStatus(p) === 'paid')).toBe(true);
+        expect(register.some((p) => dueStatus(p, TODAY).kind === 'late')).toBe(true);
+        expect(register.every((p) => p.startDate <= p.deadline && p.contractValue > 0)).toBe(true);
+        expect(register.every((p) => p.tender === 'won' || p.physical === 0)).toBe(true);
+        // Clients are visibly invented (Contoh, Fiktif, Sampel, Imajiner) or anonymous.
+        expect(register.every((p) => /Contoh|Fiktif|Sampel|Imajiner|^Private owner$/.test(p.client))).toBe(true);
+        expect(seedPortfolio(TODAY)).toHaveLength(156);
+    });
+
+    it('derives due, payment and stage from the project', () => {
+        const [warehouse] = seedProjects();
+
+        expect(durationDays(warehouse)).toBe(211);
+        expect(dueStatus(warehouse, '2027-03-02')).toEqual({ kind: 'late', days: 2 });
+        expect(dueStatus(warehouse, '2027-02-26')).toEqual({ kind: 'due', days: 2 });
+        expect(dueStatus({ ...warehouse, stage: 5 }, '2027-03-02')).toEqual({ kind: 'done' });
+        expect(dueLabel(dueStatus(warehouse, '2027-03-02'))).toBe('late 2d');
+        expect(dueLabel({ kind: 'due', days: 0 })).toBe('due today');
+        expect(dueLabel({ kind: 'done' })).toBe('done');
+        expect(paymentStatus(warehouse)).toBe('outstanding');
+        expect(paymentStatus({ ...warehouse, terms: warehouse.terms.map((t) => ({ ...t, paid: true })) })).toBe('paid');
+        expect(paymentStatus({ ...warehouse, tender: 'bidding' })).toBeNull();
+        expect(stageForProgress({ ...warehouse, physical: 100 })).toBe(5);
+        expect(stageForProgress({ ...warehouse, physical: 0, stage: 4 })).toBe(3);
+        expect(stageForProgress({ ...warehouse, tender: 'bidding', stage: 4 })).toBe(2);
     });
 });

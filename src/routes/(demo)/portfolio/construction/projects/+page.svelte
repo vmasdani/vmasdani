@@ -24,7 +24,7 @@
     <CardHeader>
         <CardTitle>{project.name}</CardTitle>
         <CardDescription>
-            {project.client} · {project.region} · {project.startDate} → {project.deadline} · {project.cooperation === 'joint'
+            {project.client} · {project.region} · {project.startDate} – {project.deadline} · {project.cooperation === 'joint'
                 ? `Joint project, our share ${project.ourShare}%`
                 : 'Own project'}
         </CardDescription>

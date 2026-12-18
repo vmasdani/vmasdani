@@ -61,10 +61,10 @@
     <CardContent class="space-y-2">
         {#each closed as { shift, summary } (shift.id)}
             <div class="grid gap-2 rounded-xl border p-3 sm:grid-cols-5">
-                <div class="text-xs text-muted-foreground sm:col-span-2">{time(shift.openedAt)} → {time(shift.closedAt)}</div>
+                <div class="text-xs text-muted-foreground sm:col-span-2">{time(shift.openedAt)} – {time(shift.closedAt)}</div>
                 <div class="tabular-nums">{summary.count} sales</div>
                 <div class="tabular-nums">{formatRupiah(summary.gross)}</div>
-                <div class="tabular-nums {summary.variance === 0 ? 'text-primary' : 'text-destructive'}">
+                <div class="tabular-nums {summary.variance === 0 ? 'text-muted-foreground' : 'text-destructive'}">
                     Variance {formatRupiah(summary.variance ?? 0)}
                 </div>
             </div>

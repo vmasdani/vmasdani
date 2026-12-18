@@ -1,5 +1,5 @@
 import { formatRupiah, groupDigits, percentOf } from '#lib/portfolio/money.ts';
-import { sequenceId } from '#lib/portfolio/random.ts';
+import { mulberry32, pick, randomInt, sequenceId } from '#lib/portfolio/random.ts';
 
 /**
  * Practical point of sale: cart, discount, PPN, cash change with quick
@@ -270,3 +270,56 @@ export const demoProducts: Product[] = [
     { id: 'air', name: 'Air Mineral', price: 5_000, category: 'Drinks', emoji: '💧' },
     { id: 'donat', name: 'Donat Gula', price: 8_000, category: 'Snacks', emoji: '🍩' },
 ];
+
+/**
+ * Two weeks of closed shifts and their sales before `now`, so the sales and
+ * shift pages have history: busier weekends, a cash/QR mix, the odd
+ * discount, and small counting differences at close.
+ */
+export function seedHistory(now: Date, days = 14, seed = 7): { shifts: Shift[]; sales: Sale[]; seq: number } {
+    const rng = mulberry32(seed);
+    const shifts: Shift[] = [];
+    const sales: Sale[] = [];
+    let seq = 0;
+
+    for (let d = days; d >= 1; d--) {
+        const open = new Date(now.getTime() - d * 86_400_000);
+        open.setUTCHours(1, 0, 0, 0); // 08:00 WIB
+        const weekend = open.getUTCDay() === 0 || open.getUTCDay() === 6;
+        const shift: Shift = { id: `shift-${d}`, cashier: pick(rng, ['Ani', 'Budi', 'Citra']), openedAt: open.toISOString(), openingCash: 300_000 };
+        const minutes = Array.from({ length: randomInt(rng, weekend ? 45 : 25, weekend ? 70 : 45) }, () => randomInt(rng, 5, 715)).sort(
+            (a, b) => a - b,
+        );
+
+        for (const minute of minutes) {
+            let cart: CartLine[] = [];
+
+            for (let n = randomInt(rng, 1, 4); n > 0; n--) {
+                cart = addToCart(cart, pick(rng, demoProducts).id, randomInt(rng, 1, 2));
+            }
+
+            const lines = cartLines(cart, demoProducts);
+            const discount: Discount | null = rng() < 0.08 ? { type: 'percent', value: 10 } : null;
+            const tender: Tender = rng() < 0.45 ? 'qr' : 'cash';
+            const total = computeTotals(lines, discount).total;
+            seq += 1;
+            const sale = checkout({
+                cart,
+                products: demoProducts,
+                discount,
+                tender,
+                paid: pick(rng, quickTenders(total)),
+                shift,
+                seq,
+                at: new Date(open.getTime() + minute * 60_000).toISOString(),
+            });
+            sales.push({ ...sale, id: `sale-${seq}` });
+        }
+
+        const expected = shiftSummary(shift, sales).expectedCash;
+        const variance = rng() < 0.7 ? 0 : pick(rng, [-5_000, -2_000, -1_000, 1_000, 2_000]);
+        shifts.push({ ...shift, closedAt: new Date(open.getTime() + 12 * 3_600_000).toISOString(), countedCash: expected + variance });
+    }
+
+    return { shifts: shifts.reverse(), sales: sales.reverse(), seq };
+}

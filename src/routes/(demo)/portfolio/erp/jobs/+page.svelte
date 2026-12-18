@@ -6,7 +6,11 @@
     import { Input } from '#lib/components/ui/input/index.ts';
     import { Label } from '#lib/components/ui/label/index.ts';
     import { Select } from '#lib/components/ui/select/index.ts';
-    import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '#lib/components/ui/table/index.ts';
+    import DataTable from '#lib/components/data-table.svelte';
+    import { renderSnippet } from '#lib/components/ui/data-table/index.ts';
+    import { facetFilter } from '#lib/portfolio/table.ts';
+    import type { ColumnDef } from '@tanstack/table-core';
+    import { tick } from 'svelte';
     import {
         currentStage,
         DEPT_TEMPLATES,
@@ -15,6 +19,7 @@
         jobProgress,
         lateDepartments,
         type DeptStatus,
+        type Job,
         type Priority,
     } from '#lib/portfolio/epc.ts';
     import { epc, todayIso } from '#lib/portfolio/epc-store.svelte.ts';
@@ -60,6 +65,41 @@
     );
     const priorities = (['Low', 'Normal', 'High', 'Urgent'] as Priority[]).map((p) => ({ value: p, label: p }));
 
+    let detail = $state<HTMLElement | null>(null);
+    const PRIORITY_RANK: Record<Priority, number> = { Urgent: 0, High: 1, Normal: 2, Low: 3 };
+    const columns: ColumnDef<Job>[] = [
+        { id: 'code', accessorFn: (j) => j.code, header: 'Code', meta: { class: 'font-mono text-xs whitespace-nowrap' } },
+        { id: 'name', accessorFn: (j) => j.name, header: 'Job', enableHiding: false, meta: { class: 'min-w-56 font-medium' } },
+        { id: 'customer', accessorFn: (j) => j.customer, header: 'Customer', filterFn: facetFilter, meta: { class: 'text-muted-foreground' } },
+        { id: 'category', accessorFn: (j) => j.category, header: 'Category', filterFn: facetFilter },
+        { id: 'po', accessorFn: (j) => j.poNumber, header: 'PO number', meta: { class: 'font-mono text-xs whitespace-nowrap' } },
+        { id: 'panels', accessorFn: (j) => j.panels, header: 'Panels', meta: { class: 'text-right tabular-nums' } },
+        {
+            id: 'stage',
+            accessorFn: (j) => currentStage(j),
+            header: 'Stage',
+            filterFn: facetFilter,
+            cell: ({ row }) => renderSnippet(stageCell, row.original),
+        },
+        {
+            id: 'progress',
+            accessorFn: (j) => jobProgress(j),
+            header: 'Progress',
+            cell: ({ getValue }) => renderSnippet(progressCell, getValue<number>()),
+            meta: { class: 'w-44', csv: (j) => Math.round(jobProgress(j) * 100) },
+        },
+        {
+            id: 'priority',
+            accessorFn: (j) => j.priority,
+            header: 'Priority',
+            filterFn: facetFilter,
+            sortingFn: (a, b) => PRIORITY_RANK[a.original.priority] - PRIORITY_RANK[b.original.priority],
+            cell: ({ getValue }) => renderSnippet(priorityCell, getValue<Priority>()),
+        },
+        { id: 'kom', accessorFn: (j) => j.jobDate, header: 'KOM', meta: { class: 'text-xs tabular-nums whitespace-nowrap' } },
+        { id: 'delivery', accessorFn: (j) => j.deadline, header: 'Delivery', meta: { class: 'text-xs tabular-nums whitespace-nowrap' } },
+    ];
+
     function create() {
         if (epc.create({ name, customer, category, panels, priority, start })) {
             showForm = false;
@@ -68,6 +108,27 @@
         }
     }
 </script>
+
+{#snippet stageCell(row: Job)}
+    {@const late = lateDepartments(row, today).length}
+    <span class="flex flex-wrap gap-1">
+        <Badge variant={row.closed ? 'default' : 'outline'}>{currentStage(row)}</Badge>
+        {#if late > 0}<Badge variant="destructive">{late} late</Badge>{/if}
+    </span>
+{/snippet}
+
+{#snippet progressCell(value: number)}
+    <div class="flex items-center gap-2">
+        <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+            <div class="h-full rounded-full bg-primary" style="width: {value * 100}%"></div>
+        </div>
+        <span class="w-9 text-right text-xs tabular-nums">{Math.round(value * 100)}%</span>
+    </div>
+{/snippet}
+
+{#snippet priorityCell(priority: Priority)}
+    <Badge variant={priorityVariant[priority]}>{priority}</Badge>
+{/snippet}
 
 <Card>
     <CardHeader class="flex flex-row items-center justify-between gap-2">
@@ -105,53 +166,32 @@
             </div>
         {/if}
 
-        <div class="overflow-x-auto">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Job</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Stage</TableHead>
-                        <TableHead class="w-44">Progress</TableHead>
-                        <TableHead>Priority</TableHead>
-                        <TableHead>Delivery</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {#each epc.data.jobs as row (row.id)}
-                        {@const late = lateDepartments(row, today).length}
-                        <TableRow
-                            class={cn('cursor-pointer', row.id === job?.id && 'bg-primary/10')}
-                            onclick={() => (epc.data.selectedJobId = row.id)}
-                        >
-                            <TableCell>
-                                <span class="font-mono text-xs text-muted-foreground">{row.code}</span>
-                                <span class="block font-medium">{row.name}</span>
-                            </TableCell>
-                            <TableCell class="text-muted-foreground">{row.customer}</TableCell>
-                            <TableCell>
-                                <Badge variant={row.closed ? 'default' : 'outline'}>{currentStage(row)}</Badge>
-                                {#if late > 0}<Badge variant="destructive" class="ml-1">{late} late</Badge>{/if}
-                            </TableCell>
-                            <TableCell>
-                                <div class="flex items-center gap-2">
-                                    <div class="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-                                        <div class="h-full rounded-full bg-primary" style="width: {jobProgress(row) * 100}%"></div>
-                                    </div>
-                                    <span class="w-9 text-right text-xs tabular-nums">{Math.round(jobProgress(row) * 100)}%</span>
-                                </div>
-                            </TableCell>
-                            <TableCell><Badge variant={priorityVariant[row.priority]}>{row.priority}</Badge></TableCell>
-                            <TableCell class="text-xs tabular-nums">{row.deadline}</TableCell>
-                        </TableRow>
-                    {/each}
-                </TableBody>
-            </Table>
-        </div>
+        <DataTable
+            data={epc.data.jobs}
+            {columns}
+            facets={[
+                { column: 'stage', title: 'Stage', order: [...DEPT_TEMPLATES.map((d) => d.name), 'Done'] },
+                { column: 'priority', title: 'Priority', order: ['Urgent', 'High', 'Normal', 'Low'] },
+                { column: 'category', title: 'Category' },
+                { column: 'customer', title: 'Customer' },
+            ]}
+            getRowId={(j) => String(j.id)}
+            activeId={job ? String(job.id) : undefined}
+            initialSorting={[{ id: 'delivery', desc: false }]}
+            initialHidden={['category', 'po']}
+            storageKey="erp-jobs"
+            exportName="jobs"
+            searchPlaceholder="Search code, job, customer…"
+            onrowclick={(row) => {
+                epc.data.selectedJobId = row.id;
+                tick().then(() => detail?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+            }}
+        />
     </CardContent>
 </Card>
 
 {#if job}
+    <div bind:this={detail} class="scroll-mt-20"></div>
     <Card>
         <CardHeader>
             <CardTitle>{job.code} · {job.name}</CardTitle>

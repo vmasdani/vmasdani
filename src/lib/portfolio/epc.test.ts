@@ -120,7 +120,9 @@ describe('sample data', () => {
     });
 
     it('mixes late, on-plan, upcoming and closed jobs', () => {
-        expect(jobs).toHaveLength(8);
+        expect(jobs).toHaveLength(36);
+        expect(users.length).toBeGreaterThan(70);
+        expect(new Set(users.map((u) => u.username)).size).toBe(users.length);
         expect(jobs.some((j) => j.closed)).toBe(true);
         expect(jobs.some((j) => lateDepartments(j, TODAY).length > 0)).toBe(true);
         expect(jobs.some((j) => jobProgress(j) === 0)).toBe(true);
