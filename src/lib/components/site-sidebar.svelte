@@ -13,9 +13,10 @@
         SidebarRail,
         SidebarSeparator,
     } from '#lib/components/ui/sidebar/index.ts';
+    import { demoPath, portfolioDemos } from '#lib/portfolio.ts';
     import { social } from '#lib/site.ts';
     import { toolCategories, toolPath, tools } from '#lib/tools.ts';
-    import { BookOpenTextIcon, HouseIcon, WrenchIcon } from 'phosphor-svelte';
+    import { BookOpenTextIcon, BriefcaseIcon, HouseIcon, WrenchIcon } from 'phosphor-svelte';
 
     let { variant = 'sidebar' }: { variant?: 'sidebar' | 'floating' | 'inset' } = $props();
 
@@ -51,7 +52,7 @@
                     </span>
                     <span class="grid flex-1 text-left text-sm leading-tight">
                         <span class="truncate font-semibold">Valian Masdani</span>
-                        <span class="truncate text-xs text-muted-foreground">Blog &amp; utilities</span>
+                        <span class="truncate text-xs text-muted-foreground">Portfolio, blog &amp; utilities</span>
                     </span>
                 </SidebarMenuButton>
             </SidebarMenuItem>
@@ -67,6 +68,28 @@
                         <SidebarMenuButton href={item.href} isActive={matches(path, item.href)} tooltip={item.title}>
                             <item.icon />
                             <span>{item.title}</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                {/each}
+            </SidebarMenu>
+        </SidebarGroup>
+
+        <SidebarSeparator />
+
+        <SidebarGroup>
+            <SidebarGroupLabel>Portfolio</SidebarGroupLabel>
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton href="/portfolio" isActive={path === '/portfolio'} tooltip="All projects">
+                        <BriefcaseIcon />
+                        <span>All projects</span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+                {#each portfolioDemos as demo (demo.slug)}
+                    <SidebarMenuItem>
+                        <SidebarMenuButton href={demoPath(demo.slug)} isActive={matches(path, demoPath(demo.slug))} tooltip={demo.title}>
+                            <demo.icon />
+                            <span>{demo.title}</span>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 {/each}

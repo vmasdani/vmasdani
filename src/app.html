@@ -11,12 +11,16 @@
         <link rel="apple-touch-icon" href="/logo.svg" />
         <link rel="preconnect" href="https://fonts.bunny.net" />
         <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" />
-        <!-- Applies the saved light/dark choice before first paint so prerendered pages don't flash. -->
+        <!-- Applies the saved light/dark choice before first paint so prerendered pages don't flash. Keep the demo branch in sync with lib/portfolio/demo-theme.ts. -->
         <script>
             (function () {
                 try {
                     var a = localStorage.getItem('appearance') || 'system';
                     var d = a === 'dark' || (a === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+                    // Portfolio demos (/portfolio/{demo}) default to dark with their own saved choice.
+                    if (/^\/portfolio\/[^/]+\/?$/.test(location.pathname)) {
+                        d = localStorage.getItem('portfolio-appearance') !== 'light';
+                    }
                     document.documentElement.classList.toggle('dark', d);
                 } catch (e) {}
             })();

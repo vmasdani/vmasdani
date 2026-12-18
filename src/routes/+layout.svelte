@@ -5,6 +5,8 @@
     import SiteSidebar from '#lib/components/site-sidebar.svelte';
     import { Separator } from '#lib/components/ui/separator/index.ts';
     import { SidebarInset, SidebarProvider, SidebarTrigger } from '#lib/components/ui/sidebar/index.ts';
+    import { demoForPath } from '#lib/portfolio.ts';
+    import { isDemoPath } from '#lib/portfolio/demo-theme.ts';
     import { toolForPath } from '#lib/tools.ts';
     import { cn } from '#lib/utils.ts';
 
@@ -28,13 +30,19 @@
             return 'Article';
         }
 
+        const demo = demoForPath(path);
+
+        if (demo) {
+            return demo.title;
+        }
+
         const tool = toolForPath(path);
 
         if (tool) {
             return tool.title;
         }
 
-        return ({ '/blog': 'Blog', '/tools': 'Utilities' } as Record<string, string>)[path] ?? 'vmasdani';
+        return ({ '/blog': 'Blog', '/tools': 'Utilities', '/portfolio': 'Portfolio' } as Record<string, string>)[path] ?? 'vmasdani';
     }
 </script>
 
@@ -48,8 +56,11 @@
                 <SidebarTrigger class="-ml-1" />
                 <Separator orientation="vertical" class="mx-2 data-[orientation=vertical]:h-4" />
                 <h1 class="text-base font-medium">{currentTitle(page.url.pathname)}</h1>
+                <!-- Demos have their own light/dark toggle (dark by default), so the site switch is hidden there. -->
                 <div class="ml-auto">
-                    <AppearanceDropdown />
+                    {#if !isDemoPath(page.url.pathname)}
+                        <AppearanceDropdown />
+                    {/if}
                 </div>
             </div>
         </header>

@@ -1,6 +1,6 @@
 /**
  * Crawler files (robots.txt, sitemap.xml, sitemap.txt), generated at build
- * time from the same post and tool sources the site renders from.
+ * time from the same post, tool and portfolio sources the site renders from.
  */
 
 export interface SitemapEntry {
@@ -10,11 +10,18 @@ export interface SitemapEntry {
     priority: string;
 }
 
-export function sitemapEntries(baseUrl: string, posts: { slug: string; date: string }[], toolSlugs: string[]): SitemapEntry[] {
+export function sitemapEntries(
+    baseUrl: string,
+    posts: { slug: string; date: string }[],
+    toolSlugs: string[],
+    demoSlugs: string[] = [],
+): SitemapEntry[] {
     const url = (path: string) => `${baseUrl}${path}`;
 
     return [
         { loc: url('/'), lastmod: null, changefreq: 'weekly', priority: '1.0' },
+        { loc: url('/portfolio'), lastmod: null, changefreq: 'monthly', priority: '0.9' },
+        ...demoSlugs.map((slug): SitemapEntry => ({ loc: url(`/portfolio/${slug}`), lastmod: null, changefreq: 'monthly', priority: '0.7' })),
         { loc: url('/blog'), lastmod: null, changefreq: 'weekly', priority: '0.8' },
         ...posts.map((post): SitemapEntry => ({ loc: url(`/blog/${post.slug}`), lastmod: post.date, changefreq: 'monthly', priority: '0.7' })),
         { loc: url('/tools'), lastmod: null, changefreq: 'weekly', priority: '0.8' },

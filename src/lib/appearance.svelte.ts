@@ -1,5 +1,7 @@
 export type Appearance = 'light' | 'dark' | 'system';
 
+import { isDemoPath } from '#lib/portfolio/demo-theme.ts';
+
 const STORAGE_KEY = 'appearance';
 
 const prefersDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -28,11 +30,17 @@ class AppearanceStore {
         applyTheme(this.current);
 
         const query = window.matchMedia('(prefers-color-scheme: dark)');
-        const onChange = () => applyTheme(savedAppearance());
+        // Portfolio demos manage their own light/dark choice (lib/portfolio/demo-appearance.svelte.ts).
+        const onChange = () => !isDemoPath(location.pathname) && applyTheme(savedAppearance());
 
         query.addEventListener('change', onChange);
 
         return () => query.removeEventListener('change', onChange);
+    }
+
+    /** Re-apply the saved site choice, e.g. after leaving a portfolio demo. */
+    reapply(): void {
+        applyTheme(savedAppearance());
     }
 
     set(mode: Appearance): void {

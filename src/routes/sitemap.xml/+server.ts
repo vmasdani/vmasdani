@@ -1,3 +1,4 @@
+import { portfolioDemos } from '#lib/portfolio.ts';
 import { getPosts } from '#lib/posts.server.ts';
 import { site } from '#lib/site.ts';
 import { sitemapEntries, sitemapXml } from '#lib/sitemap.ts';
@@ -11,6 +12,7 @@ export async function GET() {
             site.url,
             await getPosts(),
             tools.map((tool) => tool.slug),
+            portfolioDemos.map((demo) => demo.slug),
         ),
     );
 

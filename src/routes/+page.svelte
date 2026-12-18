@@ -1,4 +1,6 @@
 <script lang="ts">
+    import DemoCards from '#lib/components/demo-cards.svelte';
+    import FeaturedProject from '#lib/components/featured-project.svelte';
     import Seo from '#lib/components/seo.svelte';
     import { Badge } from '#lib/components/ui/badge/index.ts';
     import { Button } from '#lib/components/ui/button/index.ts';
@@ -17,8 +19,8 @@
 </script>
 
 <Seo
-    title="Blog & Utilities"
-    description="Valian Masdani's blog and a growing set of small, no-sign-up utilities that run in your browser: speed test, DNS tools, image and PDF tools, and more."
+    title="Portfolio, Blog & Utilities"
+    description="Valian Masdani's portfolio (ERP, IoT, POS and payment demos that run in your browser), blog and a growing set of small, no-sign-up utilities that run in your browser: speed test, DNS tools, image and PDF tools, and more."
     jsonLd={{
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -57,6 +59,24 @@
                 </a>
             {/each}
         </div>
+    </section>
+
+    <section class="space-y-4">
+        <div class="space-y-1">
+            <h2 class="text-2xl font-semibold tracking-tight">🧰 Portfolio</h2>
+            <p class="text-sm text-muted-foreground">
+                ERP, construction, IoT, point of sale and payments. Some of the real projects are under NDA, so these demos are rebuilt with fake data
+                and run entirely in your browser.
+            </p>
+        </div>
+
+        <DemoCards />
+        <FeaturedProject />
+
+        <Button href="/portfolio" variant="outline">
+            See all projects
+            <ArrowRightIcon class="size-4" />
+        </Button>
     </section>
 
     {#if data.post}

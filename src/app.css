@@ -157,6 +157,161 @@
     --sidebar: oklch(0.218 0.008 223.9);
 }
 
+/*
+  Portfolio demo accents. A demo page sets data-accent on its wrapper (and on
+  <html> while mounted, so the sidebar and portalled popovers follow).
+*/
+[data-accent='blue'] {
+    --primary: oklch(0.546 0.245 262.881);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.546 0.245 262.881);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.546 0.245 262.881);
+    --chart-1: oklch(0.809 0.105 251.813);
+    --chart-2: oklch(0.707 0.165 254.624);
+    --chart-3: oklch(0.623 0.214 259.815);
+    --chart-4: oklch(0.546 0.245 262.881);
+    --chart-5: oklch(0.488 0.243 264.376);
+    --sidebar-primary: oklch(0.546 0.245 262.881);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark [data-accent='blue'],
+.dark[data-accent='blue'] {
+    --primary: oklch(0.623 0.214 259.815);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.623 0.214 259.815);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.623 0.214 259.815);
+    --sidebar-primary: oklch(0.623 0.214 259.815);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+[data-accent='orange'] {
+    --primary: oklch(0.646 0.222 41.116);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.646 0.222 41.116);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.646 0.222 41.116);
+    --chart-1: oklch(0.837 0.128 66.29);
+    --chart-2: oklch(0.75 0.183 55.934);
+    --chart-3: oklch(0.705 0.213 47.604);
+    --chart-4: oklch(0.646 0.222 41.116);
+    --chart-5: oklch(0.553 0.195 38.402);
+    --sidebar-primary: oklch(0.646 0.222 41.116);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark [data-accent='orange'],
+.dark[data-accent='orange'] {
+    --primary: oklch(0.705 0.213 47.604);
+    --primary-foreground: oklch(0.266 0.079 36.259);
+    --accent: oklch(0.705 0.213 47.604);
+    --accent-foreground: oklch(0.266 0.079 36.259);
+    --ring: oklch(0.705 0.213 47.604);
+    --sidebar-primary: oklch(0.705 0.213 47.604);
+    --sidebar-primary-foreground: oklch(0.266 0.079 36.259);
+}
+
+[data-accent='green'] {
+    --primary: oklch(0.596 0.145 163.225);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.596 0.145 163.225);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.596 0.145 163.225);
+    --chart-1: oklch(0.845 0.143 164.978);
+    --chart-2: oklch(0.765 0.177 163.223);
+    --chart-3: oklch(0.696 0.17 162.48);
+    --chart-4: oklch(0.596 0.145 163.225);
+    --chart-5: oklch(0.508 0.118 165.612);
+    --sidebar-primary: oklch(0.596 0.145 163.225);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark [data-accent='green'],
+.dark[data-accent='green'] {
+    --primary: oklch(0.696 0.17 162.48);
+    --primary-foreground: oklch(0.262 0.051 172.552);
+    --accent: oklch(0.696 0.17 162.48);
+    --accent-foreground: oklch(0.262 0.051 172.552);
+    --ring: oklch(0.696 0.17 162.48);
+    --sidebar-primary: oklch(0.696 0.17 162.48);
+    --sidebar-primary-foreground: oklch(0.262 0.051 172.552);
+}
+
+[data-accent='red'] {
+    --primary: oklch(0.577 0.245 27.325);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.577 0.245 27.325);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.577 0.245 27.325);
+    --chart-1: oklch(0.808 0.114 19.571);
+    --chart-2: oklch(0.704 0.191 22.216);
+    --chart-3: oklch(0.637 0.237 25.331);
+    --chart-4: oklch(0.577 0.245 27.325);
+    --chart-5: oklch(0.505 0.213 27.518);
+    --sidebar-primary: oklch(0.577 0.245 27.325);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark [data-accent='red'],
+.dark[data-accent='red'] {
+    --primary: oklch(0.637 0.237 25.331);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.637 0.237 25.331);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.637 0.237 25.331);
+    --sidebar-primary: oklch(0.637 0.237 25.331);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+[data-accent='violet'] {
+    --primary: oklch(0.541 0.281 293.009);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.541 0.281 293.009);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.541 0.281 293.009);
+    --chart-1: oklch(0.811 0.111 293.571);
+    --chart-2: oklch(0.702 0.183 293.541);
+    --chart-3: oklch(0.606 0.25 292.717);
+    --chart-4: oklch(0.541 0.281 293.009);
+    --chart-5: oklch(0.491 0.27 292.581);
+    --sidebar-primary: oklch(0.541 0.281 293.009);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+.dark [data-accent='violet'],
+.dark[data-accent='violet'] {
+    --primary: oklch(0.606 0.25 292.717);
+    --primary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.606 0.25 292.717);
+    --accent-foreground: oklch(0.985 0 0);
+    --ring: oklch(0.606 0.25 292.717);
+    --sidebar-primary: oklch(0.606 0.25 292.717);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+/* 58 mm receipt printing for the POS demo: print only the receipt. */
+@media print {
+    body:has(.print-receipt) * {
+        visibility: hidden;
+    }
+
+    body:has(.print-receipt) .print-receipt,
+    body:has(.print-receipt) .print-receipt * {
+        visibility: visible;
+    }
+
+    body:has(.print-receipt) .print-receipt {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 58mm;
+        color: #000;
+        background: #fff;
+    }
+}
+
 @layer base {
     * {
         @apply border-border;

@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { robotsTxt, sitemapEntries, sitemapTxt, sitemapXml } from './sitemap';
 
 describe('sitemap', () => {
-    const entries = sitemapEntries('https://example.test', [{ slug: 'hello', date: '2026-01-02' }], ['ping']);
+    const entries = sitemapEntries('https://example.test', [{ slug: 'hello', date: '2026-01-02' }], ['ping'], ['erp']);
 
-    it('lists home, blog, every post, tools and every tool', () => {
+    it('lists home, portfolio, every demo, blog, every post, tools and every tool', () => {
         expect(entries.map((entry) => entry.loc)).toEqual([
             'https://example.test/',
+            'https://example.test/portfolio',
+            'https://example.test/portfolio/erp',
             'https://example.test/blog',
             'https://example.test/blog/hello',
             'https://example.test/tools',
