@@ -4,6 +4,7 @@
     import Seo from '#lib/components/seo.svelte';
     import { Badge } from '#lib/components/ui/badge/index.ts';
     import { Button } from '#lib/components/ui/button/index.ts';
+    import { featuredProjects } from '#lib/portfolio.ts';
     import { social } from '#lib/site.ts';
     import { ArrowRightIcon } from 'phosphor-svelte';
 
@@ -71,7 +72,11 @@
         </div>
 
         <DemoCards />
-        <FeaturedProject />
+        <div class="grid gap-4 lg:grid-cols-2">
+            {#each featuredProjects as project (project.title)}
+                <FeaturedProject {project} />
+            {/each}
+        </div>
 
         <Button href="/portfolio" variant="outline">
             See all projects

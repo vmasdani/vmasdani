@@ -31,7 +31,7 @@ export default [
         },
     },
     {
-        ignores: ['node_modules', 'static', 'build', '.svelte-kit', '.cloudflare', 'app'],
+        ignores: ['node_modules', 'static', 'build', '.svelte-kit', '.cloudflare', 'app', 'games'],
     },
     ...svelte.configs.prettier,
     prettier, // Turn off all rules that might conflict with Prettier

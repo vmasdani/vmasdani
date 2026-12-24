@@ -349,6 +349,16 @@ export const portfolioProjects: PortfolioProject[] = [
         year: 2026,
     },
     {
+        title: 'Touring Fun',
+        category: 'Games',
+        summary:
+            'Motorcycle touring game in the browser: seven Indonesian regions joined by tunnels and ferries, a generated Jakarta, three circuits, traffic with turn signals, and a time of day that runs from morning to night.',
+        stack: ['three.js', 'JavaScript', 'Python'],
+        repos: [gh('vmasdani/touring-fun')],
+        nda: false,
+        year: 2026,
+    },
+    {
         title: '911 Hero',
         category: 'Games',
         summary: 'A superhero dispatcher game.',
@@ -359,16 +369,43 @@ export const portfolioProjects: PortfolioProject[] = [
     },
 ];
 
-/** Featured on the home page. */
-export const featuredProject = {
-    title: 'KOTOR × DMC',
-    summary:
-        'Unofficial, non-commercial fan mod: play as Revan with Devil May Cry movesets against Knights of the Old Republic enemies, in your browser on three.js. Only code and conversion tools are shared; game content is built locally from your own copies.',
-    stack: ['three.js', 'JavaScript', 'Python'],
-    href: 'https://github.com/vmasdani/kotor-dmc',
-    image: '/portfolio/kotor-dmc.webp',
-    imageAlt: "Revan facing Darth Malak on the Star Forge with Vergil's Force Edge style: purple and blue sabers",
-};
+export interface FeaturedProject {
+    title: string;
+    summary: string;
+    stack: string[];
+    /** A GitHub repository, or a path on this site when `play` is set. */
+    href: string;
+    /**
+     * Runs on this site as static files outside the SvelteKit routes (copied
+     * into build/ by build.sh), so the link must not be crawled or routed.
+     */
+    play?: boolean;
+    image: string;
+    imageAlt: string;
+}
+
+/** Featured on the home page and on /portfolio, in this order. */
+export const featuredProjects: FeaturedProject[] = [
+    {
+        title: 'Touring Fun',
+        summary:
+            'A free motorcycle touring game that runs in your browser: twisty Indonesian roads from Puncak to Lombok, Jakarta at night, three circuits, traffic and a full day and night. Plain three.js with no build step. Best on a desktop with a keyboard or a gamepad.',
+        stack: ['three.js', 'JavaScript', 'WebGL'],
+        href: '/touring-fun',
+        play: true,
+        image: '/portfolio/touring-fun.webp',
+        imageAlt: 'A rider on a sport bike passes the Puncak Pass rest stop at dusk, the headlamp lighting the road',
+    },
+    {
+        title: 'KOTOR × DMC',
+        summary:
+            'Unofficial, non-commercial fan mod: play as Revan with Devil May Cry movesets against Knights of the Old Republic enemies, in your browser on three.js. Only code and conversion tools are shared; game content is built locally from your own copies.',
+        stack: ['three.js', 'JavaScript', 'Python'],
+        href: 'https://github.com/vmasdani/kotor-dmc',
+        image: '/portfolio/kotor-dmc.webp',
+        imageAlt: "Revan facing Darth Malak on the Star Forge with Vergil's Force Edge style: purple and blue sabers",
+    },
+];
 
 export function demoPath(slug: string, section = ''): string {
     return section === '' ? `/portfolio/${slug}` : `/portfolio/${slug}/${section}`;

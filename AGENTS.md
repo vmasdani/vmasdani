@@ -12,6 +12,7 @@ Area rules live in `.ai/rules` (settled decisions and non-obvious traps). Before
 - `src/lib/` — pure logic (`*.ts` + colocated `*.test.ts`), runes state (`*.svelte.ts`), `components/` (site components) and `components/ui/` (shadcn-style primitives).
 - `blog/*.md` — posts (YAML front matter), parsed at build time.
 - `static/` — static files copied as-is.
+- `games/touring-fun` — git submodule: the game served at /touring-fun, copied into `build/` by `build.sh` (see `.ai/rules/general.md`).
 - `vite.config.ts` — SvelteKit config (adapter, prerender), Tailwind and Vitest; `cloudflare.config.ts` — Worker name, assets handling, route.
 
 ## Commands

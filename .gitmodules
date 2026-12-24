@@ -1,0 +1,3 @@
+[submodule "games/touring-fun"]
+	path = games/touring-fun
+	url = https://github.com/vmasdani/touring-fun.git

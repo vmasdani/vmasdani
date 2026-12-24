@@ -1,5 +1,5 @@
-import { demoForPath, demoPath, featuredProject, portfolioDemos, portfolioProjects, sectionForPath } from '#lib/portfolio.ts';
-import { existsSync, readdirSync } from 'node:fs';
+import { demoForPath, demoPath, featuredProjects, portfolioDemos, portfolioProjects, sectionForPath } from '#lib/portfolio.ts';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 describe('portfolio registry', () => {
@@ -54,8 +54,25 @@ describe('portfolio registry', () => {
         }
     });
 
-    it('ships the featured image', () => {
-        expect(existsSync(new URL(`../../static${featuredProject.image}`, import.meta.url))).toBe(true);
+    it('ships every featured image', () => {
+        expect(featuredProjects.length).toBeGreaterThan(0);
+
+        for (const project of featuredProjects) {
+            expect(existsSync(new URL(`../../static${project.image}`, import.meta.url))).toBe(true);
+        }
+    });
+
+    it('links featured projects to GitHub, or to a static app that build.sh ships', () => {
+        const build = readFileSync(new URL('../../build.sh', import.meta.url), 'utf8');
+
+        for (const project of featuredProjects) {
+            if (project.play) {
+                expect(project.href).toMatch(/^\/[a-z0-9-]+$/);
+                expect(build).toContain(`build${project.href}`);
+            } else {
+                expect(project.href).toMatch(/^https:\/\/github\.com\/vmasdani\//);
+            }
+        }
     });
 
     it('resolves demo paths', () => {

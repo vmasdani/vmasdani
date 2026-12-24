@@ -4,7 +4,7 @@
     import Seo from '#lib/components/seo.svelte';
     import { Badge } from '#lib/components/ui/badge/index.ts';
     import { Button } from '#lib/components/ui/button/index.ts';
-    import { demoPath, portfolioDemos, portfolioProjects, projectCategories, type ProjectCategory } from '#lib/portfolio.ts';
+    import { demoPath, featuredProjects, portfolioDemos, portfolioProjects, projectCategories, type ProjectCategory } from '#lib/portfolio.ts';
     import { ArrowSquareOutIcon, LockSimpleIcon, PlayIcon } from 'phosphor-svelte';
 
     let category = $state<ProjectCategory | 'All'>('All');
@@ -41,7 +41,11 @@
 
     <section class="space-y-4">
         <h2 class="text-xl font-semibold tracking-tight">Featured</h2>
-        <FeaturedProject />
+        <div class="grid gap-4 lg:grid-cols-2">
+            {#each featuredProjects as project (project.title)}
+                <FeaturedProject {project} />
+            {/each}
+        </div>
     </section>
 
     <section class="space-y-4">
