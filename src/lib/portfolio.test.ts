@@ -72,6 +72,10 @@ describe('portfolio registry', () => {
             } else {
                 expect(project.href).toMatch(/^https:\/\/github\.com\/vmasdani\//);
             }
+
+            if (project.source !== undefined) {
+                expect(project.source).toMatch(/^https:\/\/github\.com\/vmasdani\/[a-z0-9-]+$/);
+            }
         }
     });
 

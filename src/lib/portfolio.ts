@@ -352,7 +352,7 @@ export const portfolioProjects: PortfolioProject[] = [
         title: 'Touring Fun',
         category: 'Games',
         summary:
-            'Motorcycle touring game in the browser: seven Indonesian regions joined by tunnels and ferries, a generated Jakarta, three circuits, traffic with turn signals, and a time of day that runs from morning to night.',
+            'Motorcycle touring game in the browser: eight Indonesian regions joined by tunnels and ferries, a generated Jakarta, three circuits, traffic with turn signals, and a time of day that runs from morning to night.',
         stack: ['three.js', 'JavaScript', 'Python'],
         repos: [gh('vmasdani/touring-fun')],
         nda: false,
@@ -380,6 +380,8 @@ export interface FeaturedProject {
      * into build/ by build.sh), so the link must not be crawled or routed.
      */
     play?: boolean;
+    /** The GitHub repository of a project whose `href` is not its repository. Shown as a second link below the card. */
+    source?: string;
     image: string;
     imageAlt: string;
 }
@@ -393,6 +395,7 @@ export const featuredProjects: FeaturedProject[] = [
         stack: ['three.js', 'JavaScript', 'WebGL'],
         href: '/touring-fun',
         play: true,
+        source: 'https://github.com/vmasdani/touring-fun',
         image: '/portfolio/touring-fun.webp',
         imageAlt: 'A rider on a sport bike passes the Puncak Pass rest stop at dusk, the headlamp lighting the road',
     },
