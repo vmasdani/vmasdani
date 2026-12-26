@@ -352,7 +352,7 @@ export const portfolioProjects: PortfolioProject[] = [
         title: 'Touring Fun',
         category: 'Games',
         summary:
-            'Motorcycle touring game in the browser: eight Indonesian regions joined by tunnels and ferries, a generated Jakarta, three circuits, traffic with turn signals, and a time of day that runs from morning to night.',
+            'Motorcycle touring game in the browser: nine Indonesian regions joined by tunnels and ferries, a generated Jakarta, three circuits, traffic with turn signals, and a time of day that runs from morning to night.',
         stack: ['three.js', 'JavaScript', 'Python'],
         repos: [gh('vmasdani/touring-fun')],
         nda: false,
