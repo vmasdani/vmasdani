@@ -32,5 +32,12 @@ cp -r "$game/assets/textures" build/touring-fun/assets/ # ground textures shared
 cp "$game/jalan-desa/CREDITS.md" build/touring-fun/jalan-desa/CREDITS.md
 # The game installs as an app. Its service worker must lie beside index.html: it rules only its own folder and below.
 cp "$game/sw.js" build/touring-fun/sw.js
+# The page of the game is served as /touring-fun, without the last slash (htmlHandling in cloudflare.config.ts), which lies
+# outside the folder /touring-fun/. The manifest must name that address as the app's start and area, or an installed window
+# shows a bar with the address; and the service worker needs the header below to rule that page.
+manifest=build/touring-fun/jalan-desa/assets/manifest.json
+sed -i 's|"\.\./\.\./"|"/touring-fun"|g' "$manifest"
+[ "$(grep -c '"/touring-fun"' "$manifest")" = 3 ]
+printf '/touring-fun/sw.js\n  Service-Worker-Allowed: /touring-fun\n' >> build/_headers
 
 cf deploy build "$@"
