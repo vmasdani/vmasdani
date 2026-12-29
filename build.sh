@@ -30,5 +30,7 @@ cp -r "$game/jalan-desa/src" "$game/jalan-desa/assets" build/touring-fun/jalan-d
 mkdir -p build/touring-fun/assets
 cp -r "$game/assets/textures" build/touring-fun/assets/ # ground textures shared with the older game
 cp "$game/jalan-desa/CREDITS.md" build/touring-fun/jalan-desa/CREDITS.md
+# The game installs as an app. Its service worker must lie beside index.html: it rules only its own folder and below.
+cp "$game/sw.js" build/touring-fun/sw.js
 
 cf deploy build "$@"
