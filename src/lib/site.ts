@@ -7,7 +7,7 @@ import { FacebookLogoIcon, GithubLogoIcon, LinkedinLogoIcon } from 'phosphor-sve
 export const site = {
     name: 'Valian Masdani',
     url: 'https://vmasdani.my.id',
-    image: '/logo.svg',
+    image: '/og-image.png',
     twitter: null as string | null,
 };
 
