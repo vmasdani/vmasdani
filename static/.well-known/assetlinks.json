@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "id.my.vmasdani.touringfun",
+    "sha256_cert_fingerprints": ["F2:60:0E:E1:CA:A7:7F:99:52:1B:6E:EC:3A:DE:32:C1:0B:F8:23:A5:53:CF:3C:2F:DB:86:FD:0A:4C:04:53:C6"]
+  }
+}]
